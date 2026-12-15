@@ -1,403 +1,929 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Workout Tracker</title>
+<title>Strength Workout Tracker</title>
+
 <style>
-body{font:16px system-ui;background:#101820;color:#fff;max-width:650px;margin:auto;padding:16px}
-section{background:#202e39;padding:14px;border-radius:12px;margin:12px 0}
-button,select,input{font:inherit;padding:9px;border-radius:8px;border:1px solid #789}
-button{background:#a8e6bd}
-input[type=number]{width:65px}
-input[type=checkbox]{width:25px;height:25px;vertical-align:middle}
-.row{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
-#timer{position:sticky;top:0;background:#101820;padding:12px;border-bottom:2px solid #a8e6bd}
-small{color:#b8cbd8}
+*{box-sizing:border-box}
+body{
+font-family:system-ui,sans-serif;
+background:#0c1117;
+color:white;
+max-width:700px;
+margin:auto;
+padding:14px;
+}
+h1{font-size:25px}
+h2{font-size:20px;margin-top:0}
+h3{font-size:16px}
+small{color:#b9c6d2}
+button,select,input{
+font:inherit;
+border-radius:8px;
+padding:10px;
+border:1px solid #526477;
+}
+button{
+background:#39db91;
+color:#071710;
+font-weight:bold;
+margin:4px 0;
+}
+select{
+background:#202d3a;
+color:white;
+}
+input[type=number]{
+width:72px;
+background:#101820;
+color:white;
+}
+input[type=checkbox]{
+width:26px;
+height:26px;
+accent-color:#39db91;
+}
+#timer{
+position:sticky;
+top:0;
+z-index:100;
+background:#0c1117;
+border:2px solid #39db91;
+border-radius:12px;
+padding:12px;
+text-align:center;
+}
+#clock{
+font-size:38px;
+font-weight:bold;
+color:#39db91;
+}
+.controls{
+display:flex;
+gap:8px;
+flex-wrap:wrap;
+margin:12px 0;
+}
+.block{
+background:#17232f;
+border-radius:14px;
+padding:15px;
+margin:18px 0;
+border:1px solid #344657;
+}
+.strength{border-top:5px solid #39db91}
+.hypertrophy{border-top:5px solid #4caaff}
+.accessory{border-top:5px solid #ffb74d}
+.finisher{border-top:5px solid #ff6464}
+.round{
+background:#243444;
+padding:12px;
+margin:12px 0;
+border-radius:10px;
+}
+.round.complete{
+border:2px solid #39db91;
+background:#17382c;
+}
+.roundtitle{
+font-weight:bold;
+color:#d1e3ef;
+margin-bottom:10px;
+}
+.exercise{
+padding:9px 0;
+border-bottom:1px solid #415365;
+}
+.exercise:last-child{border-bottom:0}
+.row{
+display:flex;
+gap:8px;
+align-items:center;
+flex-wrap:wrap;
+margin-top:7px;
+}
+.progress{
+height:9px;
+background:#344657;
+border-radius:10px;
+overflow:hidden;
+margin:12px 0;
+}
+#bar{
+height:100%;
+background:#39db91;
+width:0%;
+}
+.note{
+color:#ffcc80;
+font-size:14px;
+}
 </style>
 </head>
+
 <body>
 
-<h1>Strength • 8 Weeks</h1>
+<h1>STRENGTH & CONDITIONING</h1>
+<p>8-Week Training Program</p>
 
 <div id="timer">
-Timer: <strong id="clock">Ready</strong>
+<div id="timerLabel">REST TIMER</div>
+<div id="clock">READY</div>
 <button onclick="stopTimer()">Stop</button>
+<button onclick="addTime()">+30 sec</button>
 </div>
 
-<p>
-Week <select id="week"></select>
+<div class="controls">
+<select id="week"></select>
 <select id="day"></select>
-</p>
+</div>
 
-<button onclick="advance()">Next workout</button>
-<button onclick="start(480)">8-min finisher timer</button>
+<button onclick="advance()">Next Workout →</button>
 
+<div class="progress">
+<div id="bar"></div>
+</div>
+
+<div id="progressText"></div>
 <main id="main"></main>
 
-<button onclick="historyView()">Workout history & records</button>
-<button onclick="exportData()">Export backup</button>
+<button onclick="showHistory()">
+Workout History & PRs
+</button>
+
+<button onclick="exportData()">
+Export Backup
+</button>
 
 <div id="history"></div>
 
 <script>
 
-const plans=[
-[
-'Back & Legs A',
-[
-'Goblet squat',
-'Romanian deadlift',
-'Neutral-grip pull-up',
-'Chest-supported dumbbell row',
-'Reverse lunge',
-'Standing calf raise'
+const workouts = [
+
+{
+name:"Back & Legs A",
+warmup:[
+"3 min easy cardio",
+"10 bodyweight squats",
+"10 hip hinges",
+"10 band rows",
+"2–3 progressive warm-up sets"
 ],
-['Step-up','Standing calf raise']
-],
+blocks:[
 [
-'Chest / Shoulders / Arms A',
-[
-'Dumbbell bench press',
-'Landmine press',
-'Incline dumbbell press',
-'Lateral raise',
-'Hammer curl',
-'Rope triceps pushdown'
-],
-['Cable fly','Cable lateral raise']
+"Squat",
+"Neutral-grip pull-up"
 ],
 [
-'Back & Legs B',
-[
-'Trap-bar deadlift',
-'Front squat',
-'Neutral-grip pulldown',
-'One-arm dumbbell row',
-'Reverse lunge',
-'Hamstring curl'
-],
-['Step-up','Sliding hamstring curl']
+"Romanian deadlift",
+"Chest-supported dumbbell row"
 ],
 [
-'Chest / Shoulders / Arms B',
-[
-'Incline dumbbell bench press',
-'Landmine press',
-'Neutral-grip dumbbell bench press',
-'Rear delt fly',
-'Hammer curl',
-'Rope triceps pushdown'
-],
-['Push-up','Band face pull']
+"Reverse lunge",
+"Standing calf raise"
 ]
+],
+rotation:[
+"Step-up",
+"Seated calf raise"
+]
+},
+
+{
+name:"Chest / Shoulders / Arms A",
+warmup:[
+"3 min easy cardio",
+"10 arm circles each direction",
+"15 band pull-aparts",
+"10 wall slides",
+"2–3 progressive bench warm-up sets"
+],
+blocks:[
+[
+"Dumbbell bench press",
+"Hammer curl"
+],
+[
+"Landmine press",
+"Rope triceps pushdown"
+],
+[
+"Incline dumbbell press",
+"Lateral raise"
+]
+],
+rotation:[
+"Cable fly",
+"Cable lateral raise"
+]
+},
+
+{
+name:"Back & Legs B",
+warmup:[
+"3 min easy cardio",
+"10 glute bridges",
+"10 bodyweight squats",
+"10 band pulldowns",
+"2–3 progressive warm-up sets"
+],
+blocks:[
+[
+"Trap-bar deadlift",
+"Neutral-grip pulldown"
+],
+[
+"Front squat",
+"One-arm dumbbell row"
+],
+[
+"Reverse lunge",
+"Hamstring curl"
+]
+],
+rotation:[
+"Step-up",
+"Sliding hamstring curl"
+]
+},
+
+{
+name:"Chest / Shoulders / Arms B",
+warmup:[
+"3 min easy cardio",
+"15 band pull-aparts",
+"10 scapular push-ups",
+"10 light external rotations",
+"2–3 progressive bench warm-up sets"
+],
+blocks:[
+[
+"Incline dumbbell bench press",
+"Hammer curl"
+],
+[
+"Landmine press",
+"Rope triceps pushdown"
+],
+[
+"Neutral-grip dumbbell bench press",
+"Rear delt fly"
+]
+],
+rotation:[
+"Push-up",
+"Band face pull"
+]
+}
+
 ];
 
 const finishers=[
-'6 step-ups each leg + 10 air squats + 20 sec plank',
-'10 air squats + 8 incline push-ups + 20 sec brisk march',
-'8 reverse lunges each leg + 10 glute bridges + 20 sec plank',
-'8 incline push-ups + 12 air squats + 20 sec brisk march'
+
+"10 air squats + 8 step-ups each leg + 20 sec plank",
+
+"8 incline push-ups + 12 air squats + 20 sec brisk march",
+
+"10 reverse lunges + 12 glute bridges + 20 sec plank",
+
+"10 step-ups + 8 incline push-ups + 20 sec brisk march",
+
+"12 air squats + 10 glute bridges + 20 sec plank",
+
+"8 reverse lunges each leg + 10 sit-ups + 20 sec brisk march",
+
+"10 step-ups + 10 air squats + 20 sec dead bug",
+
+"8 incline push-ups + 10 reverse lunges + 20 sec plank"
+
 ];
 
-let data=JSON.parse(
-localStorage.getItem('strength8')||'{}'
+const blockNames=[
+"BLOCK A — STRENGTH",
+"BLOCK B — HYPERTROPHY",
+"BLOCK C — ACCESSORY"
+];
+
+const blockClasses=[
+"strength",
+"hypertrophy",
+"accessory"
+];
+
+const rests=[150,90,60];
+
+let data;
+
+try{
+data=JSON.parse(
+localStorage.getItem("strengthBlocks8")||"{}"
 );
-
-let w=document.getElementById('week');
-let d=document.getElementById('day');
-
-for(let i=1;i<=8;i++){
-w.add(new Option(i,i));
+}catch(e){
+data={};
 }
 
-plans.forEach((p,i)=>{
-d.add(new Option(p[0],i));
+data.logs=data.logs||{};
+
+const week=document.getElementById("week");
+const day=document.getElementById("day");
+
+for(let i=1;i<=8;i++){
+week.add(new Option("Week "+i,i));
+}
+
+workouts.forEach((w,i)=>{
+day.add(new Option(w.name,i));
 });
 
-w.value=data.week||1;
+week.value=data.week||1;
 
-d.value=data.day??(
+day.value=data.day??(
 [0,0,1,1,2,3,3][new Date().getDay()]
 );
 
 function save(){
-data.week=+w.value;
-data.day=+d.value;
+data.week=Number(week.value);
+data.day=Number(day.value);
+
 localStorage.setItem(
-'strength8',
+"strengthBlocks8",
 JSON.stringify(data)
 );
 }
 
-let tick;
+let timerInterval;
+let endTime=0;
+let audioContext;
 
-function stopTimer(){
-clearInterval(tick);
-document.getElementById('clock').textContent='Ready';
+function unlockAudio(){
+try{
+audioContext=audioContext||
+new(window.AudioContext||
+window.webkitAudioContext)();
+
+audioContext.resume();
+}catch(e){}
 }
 
-function start(s){
-clearInterval(tick);
+function beep(){
+try{
+if(!audioContext)return;
 
-let end=Date.now()+s*1000;
+for(let i=0;i<3;i++){
 
-function update(){
-let n=Math.max(
+let oscillator=audioContext.createOscillator();
+let gain=audioContext.createGain();
+
+oscillator.connect(gain);
+gain.connect(audioContext.destination);
+
+oscillator.frequency.value=850;
+gain.gain.value=0.15;
+
+let t=audioContext.currentTime+i*.35;
+
+oscillator.start(t);
+oscillator.stop(t+.22);
+}
+
+}catch(e){}
+
+if(navigator.vibrate){
+navigator.vibrate([200,100,200]);
+}
+}
+
+function updateTimer(){
+
+let seconds=Math.max(
 0,
-Math.ceil((end-Date.now())/1000)
+Math.ceil((endTime-Date.now())/1000)
 );
 
-document.getElementById('clock').textContent=
-n
-?Math.floor(n/60)+':'+String(n%60).padStart(2,'0')
-:'Done!';
+document.getElementById("clock").textContent=
+seconds
+?Math.floor(seconds/60)+":"+
+String(seconds%60).padStart(2,"0")
+:"DONE!";
 
-if(!n){
-clearInterval(tick);
+if(seconds===0){
+clearInterval(timerInterval);
+endTime=0;
+beep();
 }
 }
 
-update();
-tick=setInterval(update,250);
+function startTimer(seconds,label="REST TIMER"){
+
+unlockAudio();
+
+clearInterval(timerInterval);
+
+document.getElementById("timerLabel")
+.textContent=label;
+
+endTime=Date.now()+seconds*1000;
+
+updateTimer();
+
+timerInterval=setInterval(updateTimer,250);
+}
+
+function stopTimer(){
+
+clearInterval(timerInterval);
+
+endTime=0;
+
+document.getElementById("clock")
+.textContent="READY";
+
+document.getElementById("timerLabel")
+.textContent="REST TIMER";
+}
+
+function addTime(){
+
+if(endTime>Date.now()){
+endTime+=30000;
+updateTimer();
+}else{
+startTimer(30);
+}
 }
 
 function advance(){
-if(+d.value<3){
-d.value=+d.value+1;
-}else if(+w.value<8){
-d.value=0;
-w.value=+w.value+1;
+
+if(Number(day.value)<3){
+day.value=Number(day.value)+1;
+}else if(Number(week.value)<8){
+day.value=0;
+week.value=Number(week.value)+1;
+}else{
+alert("8-week program complete!");
+return;
 }
+
+stopTimer();
 render();
+}
+
+function getPrevious(name,currentWeek,currentDay){
+
+return Object.values(data.logs)
+.filter(x=>
+x.name===name &&
+x.done &&
+x.weight!=="" &&
+(
+x.week<currentWeek ||
+(x.week===currentWeek && x.day<currentDay)
+)
+)
+.sort((a,b)=>
+b.week-a.week || b.day-a.day
+);
+}
+
+function getTarget(block,name){
+
+if(name.includes("calf")){
+return [12,15];
+}
+
+if(block===0){
+return [5,8];
+}
+
+if(block===1){
+return [8,12];
+}
+
+return [10,15];
+}
+
+function recommendation(name,block,w,d){
+
+let previous=getPrevious(name,w,d);
+
+if(!previous.length)return "";
+
+let last=previous[0];
+
+let session=previous.filter(x=>
+x.week===last.week &&
+x.day===last.day
+);
+
+let weight=Number(last.weight);
+
+let target=getTarget(block,name);
+
+let required=block===0?4:3;
+
+if(w===8){
+weight*=.75;
+}else if(
+session.length>=required &&
+session.every(x=>Number(x.reps)>=target[1])
+){
+weight*=1.025;
+}
+
+weight=Math.round(weight*2)/2;
+
+return "Last: "+last.weight+" lb × "+
+last.reps+" | Suggested: "+weight+" lb";
+}
+
+function updateProgress(){
+
+let boxes=[
+...document.querySelectorAll(
+"#main input[type=checkbox]"
+)
+];
+
+let completed=boxes.filter(x=>x.checked).length;
+
+let percentage=boxes.length
+?Math.round(completed/boxes.length*100)
+:0;
+
+document.getElementById("bar")
+.style.width=percentage+"%";
+
+document.getElementById("progressText")
+.textContent=
+completed+" / "+boxes.length+
+" sets completed • "+percentage+"%";
 }
 
 function render(){
 
 save();
 
-let week=+w.value;
-let day=+d.value;
-let p=plans[day];
-let names=[...p[1]];
+let w=Number(week.value);
+let d=Number(day.value);
 
-if(week>=5){
-if(day%2===0){
-names[4]=p[2][0];
-names[5]=p[2][1];
-}else{
-names[2]=p[2][0];
-names[3]=p[2][1];
-}
-}
+let workout=workouts[d];
 
-let m=document.getElementById('main');
-
-m.innerHTML=
-'<section><h2>Warm-up • 6–8 min</h2>'+
-'3 min easy cardio<br>'+
-(day%2===0
-?'10 bodyweight squats, 10 hip hinges, 10 band rows'
-:'10 arm circles, 10 band pull-aparts, 10 wall slides'
-)+
-'<br>2–3 gradually heavier warm-up sets of first lift.</section>'+
-(week===8
-?'<p>DELOAD WEEK: Use about 70–80% of your last working weight. Stop well before failure.</p>'
-:'<p>Leave 1–2 reps in reserve. Increase weight when all sets reach the top of the rep range with good form.</p>'
+let blocks=workout.blocks.map(
+x=>[...x]
 );
 
-names.forEach((name,i)=>{
-
-let sets=week===8?2:i<2?4:3;
-let lo=i<2?5:8;
-let hi=i<2?8:12;
-let rest=i<2?150:75;
-
-let old=Object.values(data.logs||{})
-.filter(x=>
-x.name===name&&
-x.done&&
-x.weight>0&&
-x.week<week
-)
-.sort((a,b)=>b.week-a.week);
-
-let prev=old[0];
-
-let prior=prev
-?old.filter(x=>
-x.week===prev.week&&
-x.day===prev.day
-)
-:[];
-
-let suggestion=prev
-?(
-week===8
-?Math.round(prev.weight*.75)
-:prior.length>=sets&&prior.every(x=>x.reps>=hi)
-?Math.round(prev.weight*1.025*2)/2
-:prev.weight
-)
-:'';
-
-let sec=document.createElement('section');
-
-sec.innerHTML=`
-<h3>${name}</h3>
-<small>
-${sets} × ${lo}–${hi} reps
-• Rest ${rest}s
-${prev
-?' • Last: '+prev.weight+' lb × '+prev.reps+
-' • Suggested: '+suggestion+' lb (round to available weights)'
-:''
+if(w>=5){
+blocks[2]=[...workout.rotation];
 }
-</small>`;
 
-for(let j=0;j<sets;j++){
+let main=document.getElementById("main");
 
-let key=[week,day,i,j].join('-');
+main.innerHTML=`
 
-let log=(data.logs||{})[key]||{
-name,
-week,
-day,
-weight:'',
-reps:'',
+<section class="block">
+
+<h2>${workout.name}</h2>
+
+<h3>WARM-UP — 6–8 MIN</h3>
+
+${workout.warmup.map(
+x=>"<p>• "+x+"</p>"
+).join("")}
+
+</section>
+
+${w===8
+?`<section class="block">
+<h2>DELOAD WEEK</h2>
+Use approximately 70–80% of your
+previous working weight.
+Keep 3–4 reps in reserve.
+</section>`
+:`<p class="note">
+Leave 1–2 reps in reserve.
+Increase weight when all sets reach
+the top of the rep range with good form.
+</p>`
+}
+
+`;
+
+blocks.forEach((exercises,b)=>{
+
+let rounds=w===8?2:b===0?4:3;
+
+let rest=rests[b];
+
+let letter=["A","B","C"][b];
+
+let section=document.createElement("section");
+
+section.className=
+"block "+blockClasses[b];
+
+section.innerHTML=`
+
+<h2>${blockNames[b]}</h2>
+
+<h3>
+${letter}1. ${exercises[0]}<br>
+${letter}2. ${exercises[1]}
+</h3>
+
+<small>
+${rounds} rounds • Rest ${rest} seconds
+after both exercises
+</small>
+
+`;
+
+for(let r=0;r<rounds;r++){
+
+let round=document.createElement("div");
+
+round.className="round";
+
+round.innerHTML=`
+<div class="roundtitle">
+ROUND ${r+1} OF ${rounds}
+</div>
+`;
+
+exercises.forEach((name,e)=>{
+
+let key=[w,d,b,r,e].join("-");
+
+let log=data.logs[key]||{
+name:name,
+weight:"",
+reps:"",
 done:false
 };
 
-let row=document.createElement('div');
-row.className='row';
+let target=getTarget(b,name);
 
-row.innerHTML=`
-Set ${j+1}
+let exercise=document.createElement("div");
+
+exercise.className="exercise";
+
+exercise.innerHTML=`
+
+<strong>
+${letter}${e+1}. ${name}
+</strong>
+
+<br>
+
+<small>
+Target: ${target[0]}–${target[1]} reps
+</small>
+
+<br>
+
+<small>
+${recommendation(name,b,w,d)}
+</small>
+
+<div class="row">
+
 <input type="number"
 min="0"
 step=".5"
 placeholder="lb"
-aria-label="Weight in pounds"
+aria-label="Weight"
 value="${log.weight}">
 
 <input type="number"
 min="0"
-placeholder="reps"
+placeholder="Reps"
 aria-label="Reps"
 value="${log.reps}">
 
+<label>
 <input type="checkbox"
-aria-label="Complete set"
-${log.done?'checked':''}>
+${log.done?"checked":""}>
+Done
+</label>
+
+</div>
+
 `;
 
-let [a,b,c]=row.querySelectorAll('input');
+let [weightInput,repsInput,check]=
+exercise.querySelectorAll("input");
 
 function record(){
 
-data.logs??={};
-
 data.logs[key]={
-name,
-week,
-day,
-weight:a.value===''?'':+a.value,
-reps:b.value===''?'':+b.value,
-done:c.checked
+
+name:name,
+week:w,
+day:d,
+block:b,
+round:r,
+
+weight:weightInput.value===""
+?"":Number(weightInput.value),
+
+reps:repsInput.value===""
+?"":Number(repsInput.value),
+
+done:check.checked,
+
+date:new Date().toISOString()
+
 };
 
 save();
 }
 
-a.oninput=b.oninput=record;
+weightInput.oninput=record;
+repsInput.oninput=record;
 
-c.onchange=()=>{
+check.onchange=()=>{
+
 record();
 
-if(c.checked){
-start(rest);
-}
-};
+let all=[
+...round.querySelectorAll(
+'input[type="checkbox"]'
+)
+];
 
-sec.append(row);
-}
+let finished=all.every(x=>x.checked);
 
-m.append(sec);
-});
+round.classList.toggle(
+"complete",
+finished
+);
 
-m.insertAdjacentHTML(
-'beforeend',
-`<section>
-<h2>8-Minute CrossFit Finisher</h2>
+if(finished && check.checked){
 
-${finishers[(week+day)%4]}
-
-<p>
-Repeat at a controlled pace for 8 minutes.
-Week 8: easy pace.
-Skip painful movements.
-</p>
-
-<button onclick="start(480)">
-Start Finisher
-</button>
-</section>`
+startTimer(
+rest,
+"BLOCK "+letter+
+" • ROUND "+(r+1)+" REST"
 );
 
 }
 
-function historyView(){
+updateProgress();
 
-let logs=Object.values(data.logs||{})
+};
+
+round.appendChild(exercise);
+
+});
+
+let all=[
+...round.querySelectorAll(
+'input[type="checkbox"]'
+)
+];
+
+if(all.every(x=>x.checked)){
+round.classList.add("complete");
+}
+
+section.appendChild(round);
+
+}
+
+main.appendChild(section);
+
+});
+
+main.insertAdjacentHTML(
+"beforeend",
+`
+
+<section class="block finisher">
+
+<h2>BLOCK D — CROSSFIT FINISHER</h2>
+
+<h3>8-MINUTE AMRAP</h3>
+
+<p>
+${finishers[((w-1)*3+d)%finishers.length]}
+</p>
+
+<p>
+Repeat for 8 minutes at a controlled pace.
+</p>
+
+<small>
+Week 8: easy pace.
+Skip movements that cause pain.
+</small>
+
+<br>
+
+<button onclick="startTimer(480,'CROSSFIT FINISHER')">
+START 8-MINUTE TIMER
+</button>
+
+</section>
+
+`
+);
+
+updateProgress();
+
+}
+
+function showHistory(){
+
+let logs=Object.values(data.logs)
 .filter(x=>x.done);
 
 let records={};
 
 logs.forEach(x=>{
-if(
-x.weight!==''&&
-(!records[x.name]||
-x.weight>records[x.name].weight)
+
+if(x.weight!=="" &&
+(!records[x.name] ||
+Number(x.weight)>
+Number(records[x.name].weight))
 ){
+
 records[x.name]=x;
+
 }
+
 });
 
-document.getElementById('history').innerHTML=
+document.getElementById("history")
+.innerHTML=`
 
-'<h2>Personal Records</h2>'+
+<section class="block">
 
-Object.values(records).map(x=>
-`<p>${x.name}: ${x.weight} lb × ${x.reps}</p>`
-).join('')+
+<h2>PERSONAL RECORDS</h2>
 
-'<h2>Completed Sets</h2>'+
+${Object.values(records).map(x=>
+`<p>${x.name}: <strong>
+${x.weight} lb × ${x.reps}
+</strong></p>`
+).join("")||"<p>No records yet.</p>"}
 
-logs.sort((a,b)=>b.week-a.week).map(x=>
+</section>
+
+<section class="block">
+
+<h2>WORKOUT HISTORY</h2>
+
+${logs.sort((a,b)=>
+b.week-a.week || b.day-a.day
+).map(x=>
+
 `<p>
-Week ${x.week} • ${x.name}:
-${x.weight||'—'} lb × ${x.reps||'—'}
+Week ${x.week} • ${x.name}<br>
+${x.weight===""?"—":x.weight} lb ×
+${x.reps===""?"—":x.reps} reps
 </p>`
-).join('');
+
+).join("")||"<p>No completed sets yet.</p>"}
+
+</section>
+
+`;
 
 }
 
 function exportData(){
 
-let a=document.createElement('a');
-
-a.href=URL.createObjectURL(
-new Blob(
+let blob=new Blob(
 [JSON.stringify(data,null,2)],
-{type:'application/json'}
-)
+{type:"application/json"}
 );
 
-a.download='workout-backup.json';
+let url=URL.createObjectURL(blob);
 
-a.click();
+let link=document.createElement("a");
+
+link.href=url;
+
+link.download="workout-backup.json";
+
+link.click();
+
+setTimeout(()=>{
+URL.revokeObjectURL(url);
+},1000);
+
 }
 
-w.onchange=d.onchange=render;
+week.onchange=()=>{
+stopTimer();
+render();
+};
+
+day.onchange=()=>{
+stopTimer();
+render();
+};
 
 render();
 
