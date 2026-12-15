@@ -2,1589 +2,950 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Strength & Conditioning</title>
+
 <style>
 *{box-sizing:border-box}
 body{
 font-family:system-ui,sans-serif;
 background:#0c1117;
-color:white;
+color:#fff;
 max-width:700px;
 margin:auto;
-padding:14px
+padding:14px;
+padding-bottom:110px
 }
-h1{font-size:24px}
-h2{font-size:19px}
+h1{font-size:25px;margin-bottom:4px}
+h2{font-size:20px}
 h3{font-size:16px}
-small{color:#b9c6d2}
+small,.muted{color:#aab8c8}
 button,input,select{
 font:inherit;
-padding:9px;
-border-radius:8px;
-border:1px solid #526477
-}
-button{
-background:#39db91;
-color:#071710;
-font-weight:bold;
-margin:4px 0
-}
-select,input{
-background:#202d3a;
+padding:10px;
+border-radius:9px;
+border:1px solid #39495c;
+background:#182330;
 color:white
 }
-input[type=number]{width:75px}
-input[type=checkbox]{
-width:25px;
-height:25px;
-accent-color:#39db91
+button{cursor:pointer}
+button:active{opacity:.7}
+.primary{
+background:#238636;
+border:0;
+font-weight:bold
 }
-#timer{
-position:sticky;
-top:0;
-z-index:100;
-background:#0c1117;
-border:2px solid #39db91;
-border-radius:12px;
-padding:10px;
-text-align:center
-}
-#clock{
-font-size:40px;
-font-weight:bold;
-color:#39db91
+.blue{background:#175ac4;border:0}
+.card{
+background:#151e29;
+border:1px solid #2c3948;
+border-radius:14px;
+padding:15px;
+margin:12px 0
 }
 .block{
-background:#17232f;
-border-radius:14px;
-padding:14px;
-margin:18px 0;
-border:1px solid #344657
-}
-.strength{border-top:5px solid #39db91}
-.hypertrophy{border-top:5px solid #4caaff}
-.accessory{border-top:5px solid #ffb74d}
-.finisher{border-top:5px solid #ff6464}
-.round{
-background:#243444;
-padding:12px;
-margin:12px 0;
-border-radius:10px
-}
-.complete{
-background:#17382c;
-outline:2px solid #39db91
+border-left:4px solid #43a5ff
 }
 .exercise{
-padding:10px 0;
-border-bottom:1px solid #415365
+padding:12px 0;
+border-bottom:1px solid #344252
 }
 .exercise:last-child{border-bottom:0}
 .row{
 display:flex;
 gap:8px;
 align-items:center;
-flex-wrap:wrap;
+flex-wrap:wrap
+}
+.row>*{min-width:0}
+select{flex:1}
+.set{
+display:grid;
+grid-template-columns:38px 1fr 1fr 42px;
+gap:8px;
+align-items:center;
 margin:8px 0
 }
-.edit{
-background:#344657;
-color:white;
-font-size:12px;
-padding:6px 10px
+.set input{width:100%}
+input[type=checkbox]{
+width:25px;
+height:25px;
+accent-color:#2ea043
+}
+.set.done{opacity:.55}
+.timer{
+position:fixed;
+bottom:0;
+left:0;
+right:0;
+background:#111b26;
+border-top:2px solid #43a5ff;
+padding:12px;
+text-align:center;
+z-index:20
+}
+.clock{
+font-size:34px;
+font-weight:bold;
+color:#66c2ff;
+font-variant-numeric:tabular-nums
 }
 .progress{
-height:10px;
-background:#344657;
-border-radius:10px;
+height:9px;
+background:#344252;
+border-radius:8px;
 overflow:hidden;
-margin:12px 0
+margin-top:10px
 }
-#bar{
+#progressFill{
 height:100%;
-background:#39db91;
-width:0
+background:#2ea043;
+width:0%
 }
-.note{
-color:#ffcc80;
-font-size:14px
+.badge{
+display:inline-block;
+background:#233c55;
+padding:5px 9px;
+border-radius:7px;
+font-size:12px
+}
+.coach{
+border:1px solid #43a5ff
+}
+#chat{
+max-height:350px;
+overflow:auto
+}
+.message{
+padding:12px;
+border-radius:10px;
+margin:8px 0;
+white-space:pre-wrap;
+line-height:1.5
+}
+.bot{background:#22364a}
+.user{background:#245b38}
+#coachInput{width:100%;margin:8px 0}
+.full{width:100%;margin-top:8px}
+.edit{
+font-size:12px;
+padding:6px 9px
+}
+.history{
+padding:10px;
+border-bottom:1px solid #344252
 }
 </style>
 </head>
+
 <body>
 
 <h1>STRENGTH & CONDITIONING</h1>
-<p>8-Week Training Program</p>
+<small>Strength • Hypertrophy • Conditioning</small>
 
-<div id="timer">
-<div id="timerLabel">REST TIMER</div>
-<div id="clock">READY</div>
-<button onclick="stopTimer()">Stop</button>
-<button onclick="addTime()">+30 sec</button>
-</div>
-
+<div class="card">
 <div class="row">
-<select id="week"></select>
-<select id="day"></select>
+<select id="week" onchange="render()"></select>
+<select id="day" onchange="render()">
+<option value="0">Monday — Back & Legs A</option>
+<option value="1">Tuesday — Chest & Arms A</option>
+<option value="2">Thursday — Back & Legs B</option>
+<option value="3">Friday — Chest & Arms B</option>
+</select>
 </div>
 
-<button onclick="advance()">Next Workout →</button>
-
-<div class="progress">
-<div id="bar"></div>
-</div>
+<p id="phase"></p>
 <div id="progressText"></div>
+<div class="progress">
+<div id="progressFill"></div>
+</div>
 
-<main id="main"></main>
+<button class="blue full"
+onclick="document.getElementById('coach').scrollIntoView({behavior:'smooth'})">
+💬 Workout Coach
+</button>
+</div>
 
-<button onclick="showHistory()">History & PRs</button>
-<button onclick="exportData()">Export Backup</button>
-<button onclick="document.getElementById('importFile').click()">
-Restore Backup
+<div id="workout"></div>
+
+<button class="primary full" onclick="finishWorkout()">
+✓ Finish & Save Workout
 </button>
 
-<input type="file" id="importFile"
-accept=".json" hidden>
+<div class="card coach" id="coach">
+<h2>💬 Workout Coach</h2>
+<small>Adjust your workout using text commands.</small>
 
+<div id="chat">
+<div class="message bot">
+I'm your workout coach.
+
+Ask me about substitutions, progression,
+rest times, soreness or today's workout.
+
+Try:
+• Replace belt squat with goblet squat
+• Change rest to 90 seconds
+• Make today's workout lighter
+• How much weight should I use?
+• What should I do for elbow pain?
+</div>
+</div>
+
+<input id="coachInput"
+placeholder="Ask your workout coach..."
+onkeydown="if(event.key==='Enter')sendCoach()">
+
+<button class="blue full" onclick="sendCoach()">
+Send Message
+</button>
+
+<div class="row" style="margin-top:10px">
+<button onclick="quickAsk('Progression')">
+Progression
+</button>
+<button onclick="quickAsk('Substitutions')">
+Substitutions
+</button>
+<button onclick="quickAsk('Make workout lighter')">
+Lighter Day
+</button>
+</div>
+</div>
+
+<div class="card">
+<h2>Workout History</h2>
 <div id="history"></div>
+<button onclick="exportData()" class="full">
+Export Workout Data
+</button>
+</div>
+
+<div class="timer">
+<small id="timerLabel">REST TIMER</small>
+<div class="clock" id="clock">00:00</div>
+<div class="row" style="justify-content:center">
+<button onclick="startTimer(60)">60s</button>
+<button onclick="startTimer(90)">90s</button>
+<button onclick="startTimer(120)">120s</button>
+<button onclick="addTime(15)">+15s</button>
+<button onclick="stopTimer()">Stop</button>
+</div>
+</div>
 
 <script>
 
-const workouts=[
+const KEY="strengthCoachV5";
 
-{
-name:"Monday — Back & Legs A",
-
-warmup:[
-"3 minutes easy bike",
-"10 bodyweight squats",
-"10 hip hinges",
-"10 glute bridges",
-"15 band rows",
-"2–3 progressive belt squat warm-up sets"
-],
-
-blocks:[
-{
-rounds:4,
-rest:120,
-ex:[
-["Belt squat","5"],
-["Neutral-grip pull-up","5"]
-]
-},
-{
-rounds:3,
-rest:90,
-ex:[
-["Romanian deadlift","10"],
-["Chest-supported DB row","12"],
-["DB reverse lunge","10 each leg"]
-]
-},
-{
-rounds:3,
-rest:60,
-ex:[
-["Neutral-grip lat pulldown","12"],
-["Standing calf raise","20"]
-]
-}
-],
-
-rotation:[
-["Single-arm cable pulldown","12"],
-["Seated calf raise","15"]
-],
-
-finisher:
-"10 bike calories + 12 goblet squats + 10 alternating DB snatches"
-},
-
-{
-name:"Tuesday — Chest / Shoulders / Arms A",
-
-warmup:[
-"3 minutes easy cardio",
-"10 arm circles each direction",
-"15 band pull-aparts",
-"10 scapular push-ups",
-"10 light external rotations",
-"2–3 progressive bench warm-up sets"
-],
-
-blocks:[
-{
-rounds:4,
-rest:120,
-ex:[
-["Bench press","5"],
-["Landmine press","6 each side"]
-]
-},
-{
-rounds:3,
-rest:60,
-ex:[
-["Incline DB press","10"],
-["Lateral raise","15"],
-["Cable fly","12"]
-]
-},
-{
-rounds:3,
-rest:60,
-ex:[
-["Hammer curl","12"],
-["Rope triceps pushdown","12"]
-]
-}
-],
-
-rotation:[
-["Cable hammer curl","12"],
-["Single-arm cable triceps extension","12"]
-],
-
-finisher:
-"8 incline push-ups + 12 air squats + 8 bike calories"
-},
-
-{
-name:"Thursday — Back & Legs B",
-
-warmup:[
-"3 minutes easy bike",
-"10 glute bridges",
-"10 hip hinges",
-"10 bodyweight squats",
-"15 band pulldowns",
-"2–3 progressive deadlift warm-up sets"
-],
-
-blocks:[
-{
-rounds:4,
-rest:150,
-ex:[
-["Trap-bar deadlift","5–8"],
-["Neutral-grip pulldown","5–8"]
-]
-},
-{
-rounds:3,
-rest:90,
-ex:[
-["Front squat","8–12"],
-["One-arm DB row","8–12"]
-]
-},
-{
-rounds:3,
-rest:60,
-ex:[
-["Reverse lunge","10 each leg"],
-["Hamstring curl","12"]
-]
-}
-],
-
-rotation:[
-["DB step-up","10 each leg"],
-["Sliding hamstring curl","12"]
-],
-
-finisher:
-"10 reverse lunges + 12 glute bridges + 20-second plank"
-},
-
-{
-name:"Friday — Chest / Shoulders / Arms B",
-
-warmup:[
-"3 minutes easy cardio",
-"15 band pull-aparts",
-"10 scapular push-ups",
-"10 light external rotations",
-"10 wall slides",
-"2–3 progressive bench warm-up sets"
-],
-
-blocks:[
-{
-rounds:4,
-rest:150,
-ex:[
-["Incline DB bench press","5–8"],
-["Hammer curl","5–8"]
-]
-},
-{
-rounds:3,
-rest:90,
-ex:[
-["Landmine press","8–12"],
-["Rope triceps pushdown","8–12"]
-]
-},
-{
-rounds:3,
-rest:60,
-ex:[
-["Neutral-grip DB bench press","10–15"],
-["Rear delt fly","10–15"]
-]
-}
-],
-
-rotation:[
-["Push-up","12"],
-["Band face pull","15"]
-],
-
-finisher:
-"10 step-ups + 8 incline push-ups + 8 bike calories"
-}
-
-];
-
-const extraFinishers=[
-"10 bike calories + 12 air squats + 20-second plank",
-"8 incline push-ups + 10 step-ups + 8 bike calories",
-"12 goblet squats + 10 glute bridges + 8 bike calories",
-"10 reverse lunges + 10 sit-ups + 8 bike calories",
-"10 step-ups + 12 air squats + 20-second dead bug",
-"8 incline push-ups + 10 reverse lunges + 8 bike calories"
-];
-
-const titles=[
-"BLOCK A — STRENGTH",
-"BLOCK B — HYPERTROPHY",
-"BLOCK C — ACCESSORY"
-];
-
-const classes=[
-"strength",
-"hypertrophy",
-"accessory"
-];
-
-const storageKey="strengthEditable8";
-
-let data;
+let state;
 
 try{
-data=JSON.parse(
-localStorage.getItem(storageKey)||"{}"
-);
-}catch(e){
-data={};
+state=JSON.parse(localStorage.getItem(KEY))||{};
+}catch{
+state={};
 }
 
-data.logs=data.logs||{};
-data.edits=data.edits||{};
-data.permanent=data.permanent||{};
-data.settings=data.settings||{};
-data.finishers=data.finishers||{};
+state.logs=state.logs||{};
+state.edits=state.edits||{};
+state.history=state.history||[];
+state.rest=state.rest||{};
+state.light=state.light||{};
 
-const week=document.getElementById("week");
-const day=document.getElementById("day");
+const plans=[
 
-for(let i=1;i<=8;i++){
-week.add(new Option("Week "+i,i));
+{
+name:"Back & Legs A",
+warm:[
+"5 minutes incline treadmill",
+"10 bodyweight squats",
+"10 glute bridges",
+"10 band pull-aparts",
+"2 progressive warm-up sets"
+],
+blocks:[
+{
+name:"A — Strength Superset",
+sets:4,rest:120,
+ex:[
+["Belt Squat","6-8"],
+["Neutral Grip Pull-Up","6-8"]
+]
+},
+{
+name:"B — Hypertrophy Superset",
+sets:3,rest:90,
+ex:[
+["Romanian Deadlift","8-10"],
+["Chest Supported Row","10-12"]
+]
+},
+{
+name:"C — Accessory Superset",
+sets:3,rest:60,
+ex:[
+["Reverse Lunge","10 each"],
+["Neutral Grip Lat Pulldown","12"]
+]
+},
+{
+name:"D — Accessory Superset",
+sets:3,rest:60,
+ex:[
+["Leg Curl","12-15"],
+["Standing Calf Raise","15"]
+]
+}
+],
+finisher:[
+"8 kettlebell swings",
+"10 step-ups",
+"8 calories bike",
+"Repeat for 8 minutes"
+]
+},
+
+{
+name:"Chest, Shoulders & Arms A",
+warm:[
+"5 minutes easy bike",
+"15 band pull-aparts",
+"10 scapular push-ups",
+"12 band external rotations",
+"2 progressive pressing warm-up sets"
+],
+blocks:[
+{
+name:"A — Strength Superset",
+sets:4,rest:120,
+ex:[
+["Dumbbell Bench Press","6-8"],
+["Dumbbell Hammer Curl","8-10"]
+]
+},
+{
+name:"B — Hypertrophy Superset",
+sets:3,rest:90,
+ex:[
+["Incline Dumbbell Press","8-12"],
+["Rope Triceps Pushdown","10-12"]
+]
+},
+{
+name:"C — Shoulder Superset",
+sets:3,rest:60,
+ex:[
+["Landmine Press","10 each"],
+["Dumbbell Lateral Raise","12-15"]
+]
+},
+{
+name:"D — Arm Superset",
+sets:3,rest:60,
+ex:[
+["Cable Curl","12"],
+["Rope Triceps Extension","12"]
+]
+}
+],
+finisher:[
+"8 push-ups",
+"10 medicine ball slams",
+"8 calories bike",
+"Repeat for 8 minutes"
+]
+},
+
+{
+name:"Back & Legs B",
+warm:[
+"5 minutes incline treadmill",
+"10 hip hinges",
+"10 reverse lunges",
+"10 band rows",
+"2 progressive warm-up sets"
+],
+blocks:[
+{
+name:"A — Strength Superset",
+sets:4,rest:120,
+ex:[
+["Trap Bar Deadlift","5-6"],
+["Neutral Grip Lat Pulldown","8-10"]
+]
+},
+{
+name:"B — Hypertrophy Superset",
+sets:3,rest:90,
+ex:[
+["Belt Squat","10-12"],
+["Single Arm Dumbbell Row","10 each"]
+]
+},
+{
+name:"C — Accessory Superset",
+sets:3,rest:60,
+ex:[
+["Reverse Lunge","10 each"],
+["Cable Face Pull","15"]
+]
+},
+{
+name:"D — Posterior Chain",
+sets:3,rest:60,
+ex:[
+["Hip Thrust","12"],
+["Leg Curl","12-15"]
+]
+}
+],
+finisher:[
+"10 goblet squats",
+"10 kettlebell deadlifts",
+"8 calories bike",
+"Repeat for 8 minutes"
+]
+},
+
+{
+name:"Chest, Shoulders & Arms B",
+warm:[
+"5 minutes easy bike",
+"15 band pull-aparts",
+"10 scapular push-ups",
+"12 external rotations",
+"2 progressive warm-up sets"
+],
+blocks:[
+{
+name:"A — Strength Superset",
+sets:4,rest:120,
+ex:[
+["Incline Dumbbell Bench Press","6-8"],
+["Neutral Grip Dumbbell Curl","8-10"]
+]
+},
+{
+name:"B — Hypertrophy Superset",
+sets:3,rest:90,
+ex:[
+["Flat Dumbbell Bench Press","10-12"],
+["Rope Triceps Pushdown","12"]
+]
+},
+{
+name:"C — Shoulder Superset",
+sets:3,rest:60,
+ex:[
+["Landmine Press","10 each"],
+["Cable Lateral Raise","15"]
+]
+},
+{
+name:"D — Arm Superset",
+sets:3,rest:60,
+ex:[
+["Hammer Curl","12"],
+["Cable Triceps Extension","12"]
+]
+}
+],
+finisher:[
+"8 dumbbell floor presses",
+"10 medicine ball slams",
+"8 calories bike",
+"Repeat for 8 minutes"
+]
 }
 
-workouts.forEach((x,i)=>{
-day.add(new Option(x.name,i));
-});
+];
 
-week.value=data.week||1;
-day.value=data.day??(
-[0,0,1,1,2,3,3][new Date().getDay()]
-);
+const alternatives={
+"Belt Squat":[
+"Goblet Squat",
+"Dumbbell Front Squat",
+"Reverse Lunge",
+"Step-Up"
+],
+"Neutral Grip Pull-Up":[
+"Assisted Pull-Up",
+"Neutral Grip Lat Pulldown"
+],
+"Romanian Deadlift":[
+"Dumbbell Romanian Deadlift",
+"Hip Thrust"
+],
+"Trap Bar Deadlift":[
+"Dumbbell Romanian Deadlift",
+"Hip Thrust"
+],
+"Reverse Lunge":[
+"Step-Up",
+"Split Squat",
+"Belt Squat"
+],
+"Dumbbell Bench Press":[
+"Neutral Grip Dumbbell Bench Press",
+"Dumbbell Floor Press",
+"Machine Chest Press"
+],
+"Landmine Press":[
+"Neutral Grip Dumbbell Press",
+"Cable Shoulder Press"
+],
+"Cable Curl":[
+"Hammer Curl",
+"Rope Hammer Curl"
+]
+};
 
 function save(){
-data.week=Number(week.value);
-data.day=Number(day.value);
-try{
-localStorage.setItem(
-storageKey,JSON.stringify(data)
-);
-}catch(e){
-alert("Unable to save. Export a backup.");
-}
+localStorage.setItem(KEY,JSON.stringify(state));
 }
 
-function esc(value){
-return String(value??"").replace(
-/[&<>"']/g,
-c=>({
+function week(){
+return Number(document.getElementById("week").value);
+}
+
+function day(){
+return Number(document.getElementById("day").value);
+}
+
+function prefix(){
+return week()+"-"+day();
+}
+
+function exerciseKey(b,e){
+return prefix()+"-"+b+"-"+e;
+}
+
+function exerciseName(b,e){
+return state.edits[exerciseKey(b,e)]||
+plans[day()].blocks[b].ex[e][0];
+}
+
+function escapeHTML(value){
+return String(value??"").replace(/[&<>"']/g,c=>({
 "&":"&amp;",
 "<":"&lt;",
 ">":"&gt;",
 '"':"&quot;",
 "'":"&#39;"
-}[c])
-);
+}[c]));
 }
 
-let timerInterval;
-let endTime=0;
-let audio;
-
-function unlockAudio(){
-try{
-audio=audio||new(
-window.AudioContext||
-window.webkitAudioContext
-)();
-audio.resume();
-}catch(e){}
+function setCount(block){
+if(week()===8||state.light[prefix()]){
+return Math.max(2,block.sets-1);
+}
+return block.sets;
 }
 
-function beep(){
-try{
-if(!audio)return;
-for(let i=0;i<3;i++){
-let osc=audio.createOscillator();
-let gain=audio.createGain();
-osc.connect(gain);
-gain.connect(audio.destination);
-osc.frequency.value=850;
-gain.gain.value=.15;
-let t=audio.currentTime+i*.35;
-osc.start(t);
-osc.stop(t+.22);
-}
-}catch(e){}
-if(navigator.vibrate){
-navigator.vibrate([200,100,200]);
-}
+function restTime(block){
+return state.rest[prefix()]||block.rest;
 }
 
-function updateTimer(){
-let seconds=Math.max(
-0,Math.ceil((endTime-Date.now())/1000)
-);
+function previousWeight(b,e,s){
+for(let w=week()-1;w>=1;w--){
+let key=w+"-"+day()+"-"+b+"-"+e;
+let oldName=state.edits[key]||
+plans[day()].blocks[b].ex[e][0];
 
-document.getElementById("clock").textContent=
-seconds
-?Math.floor(seconds/60)+":"+
-String(seconds%60).padStart(2,"0")
-:"DONE!";
+if(oldName!==exerciseName(b,e))continue;
 
-if(!seconds){
-clearInterval(timerInterval);
-endTime=0;
-beep();
+let old=state.logs[key+"-"+s];
+
+if(old&&old.weight!==""){
+return old.weight;
 }
 }
-
-function startTimer(seconds,label="REST TIMER"){
-unlockAudio();
-clearInterval(timerInterval);
-
-document.getElementById("timerLabel")
-.textContent=label;
-
-endTime=Date.now()+seconds*1000;
-updateTimer();
-timerInterval=setInterval(updateTimer,250);
-}
-
-function stopTimer(){
-clearInterval(timerInterval);
-endTime=0;
-document.getElementById("clock")
-.textContent="READY";
-document.getElementById("timerLabel")
-.textContent="REST TIMER";
-}
-
-function addTime(){
-if(endTime>Date.now()){
-endTime+=30000;
-updateTimer();
-}else{
-startTimer(30);
-}
-}
-
-function advance(){
-if(Number(day.value)<3){
-day.value=Number(day.value)+1;
-}else if(Number(week.value)<8){
-day.value=0;
-week.value=Number(week.value)+1;
-}else{
-alert("8-week program complete!");
-return;
-}
-stopTimer();
-render();
-}
-
-function getBlock(w,d,b){
-
-let block=JSON.parse(
-JSON.stringify(workouts[d].blocks[b])
-);
-
-if(w>=5&&b===2){
-block.ex=JSON.parse(
-JSON.stringify(workouts[d].rotation)
-);
-}
-
-if(w===8){
-block.rounds=2;
-}
-
-let settings=data.settings[
-[w,d,b].join("-")
-];
-
-if(settings){
-block.rounds=settings.rounds;
-block.rest=settings.rest;
-}
-
-block.ex=block.ex.map((x,e)=>{
-
-let permanent=data.permanent[
-[d,b,e].join("-")
-];
-
-let today=data.edits[
-[w,d,b,e].join("-")
-];
-
-return today||permanent||x;
-
-});
-
-return block;
-}
-
-function editExercise(b,e){
-
-let w=Number(week.value);
-let d=Number(day.value);
-
-let current=getBlock(w,d,b).ex[e];
-
-let name=prompt(
-"Enter replacement exercise:",
-current[0]
-);
-
-if(name===null||!name.trim())return;
-
-name=name.trim();
-
-if(/back squat/i.test(name)){
-alert("Barbell back squats are excluded. Choose belt squat or another alternative.");
-return;
-}
-
-let reps=prompt(
-"Target reps:",
-current[1]
-);
-
-if(reps===null||!reps.trim())return;
-
-let permanent=confirm(
-"Use this exercise in future weeks too?\n\nOK = Future weeks\nCancel = This workout only"
-);
-
-let key=[w,d,b,e].join("-");
-
-if(permanent){
-data.permanent[
-[d,b,e].join("-")
-]=[name,reps];
-}
-
-data.edits[key]=[name,reps];
-
-save();
-render();
-}
-
-function restoreExercise(b,e){
-
-let w=Number(week.value);
-let d=Number(day.value);
-
-delete data.edits[
-[w,d,b,e].join("-")
-];
-
-if(confirm("Also remove the permanent substitution?")){
-delete data.permanent[
-[d,b,e].join("-")
-];
-}
-
-save();
-render();
-}
-
-function editBlock(b){
-
-let w=Number(week.value);
-let d=Number(day.value);
-
-let block=getBlock(w,d,b);
-
-let rounds=prompt(
-"Number of rounds:",
-block.rounds
-);
-
-if(rounds===null)return;
-
-let rest=prompt(
-"Rest after all exercises (seconds):",
-block.rest
-);
-
-if(rest===null)return;
-
-rounds=Number(rounds);
-rest=Number(rest);
-
-if(
-!Number.isInteger(rounds)||
-rounds<1||rounds>10||
-!Number.isInteger(rest)||
-rest<0||rest>600
-){
-alert("Enter 1–10 rounds and 0–600 seconds.");
-return;
-}
-
-data.settings[
-[w,d,b].join("-")
-]={rounds,rest};
-
-save();
-render();
-}
-
-function previous(name,w,d){
-
-return Object.values(data.logs)
-.filter(x=>
-x.name.toLowerCase()===name.toLowerCase()&&
-x.done&&
-x.weight!==""&&
-(
-x.week<w||
-(x.week===w&&x.day<d)
-)
-)
-.sort((a,b)=>
-b.week-a.week||b.day-a.day
-);
-
-}
-
-function recommendation(name,reps,w,d){
-
-let logs=previous(name,w,d);
-
-if(!logs.length)return "";
-
-let last=logs[0];
-
-let session=logs.filter(x=>
-x.week===last.week&&
-x.day===last.day
-);
-
-let weight=Number(last.weight);
-
-let numbers=String(reps).match(/\d+/g);
-
-let target=numbers
-?Number(numbers[numbers.length-1])
-:0;
-
-if(w===8){
-weight*=.75;
-}else if(
-target>0&&
-session.length>=Number(last.rounds||3)&&
-session.every(x=>Number(x.reps)>=target)
-){
-weight*=1.025;
-}
-
-weight=Math.round(weight*2)/2;
-
-return "Last: "+last.weight+
-" lb × "+last.reps+
-" | Suggested: "+weight+" lb";
-}
-
-function updateProgress(){
-
-let boxes=[
-...document.querySelectorAll(
-"#main input[type=checkbox]"
-)
-];
-
-let completed=boxes.filter(x=>x.checked).length;
-
-let pct=boxes.length
-?Math.round(completed/boxes.length*100)
-:0;
-
-document.getElementById("bar")
-.style.width=pct+"%";
-
-document.getElementById("progressText")
-.textContent=completed+" / "+boxes.length+
-" sets completed • "+pct+"%";
-}
-
-function editFinisher(){
-
-let w=Number(week.value);
-let d=Number(day.value);
-
-let key=[w,d].join("-");
-
-let text=prompt(
-"Edit 8-minute finisher:",
-getFinisher(w,d)
-);
-
-if(text===null||!text.trim())return;
-
-data.finishers[key]=text.trim();
-
-save();
-render();
-}
-
-function getFinisher(w,d){
-
-return data.finishers[
-[w,d].join("-")
-]||(
-w===1
-?workouts[d].finisher
-:extraFinishers[
-((w-2)*4+d)%extraFinishers.length
-]
-);
+return "";
 }
 
 function render(){
 
-save();
+const plan=plans[day()];
 
-let w=Number(week.value);
-let d=Number(day.value);
+let phase="Build — leave 2 reps in reserve";
 
-let workout=workouts[d];
-
-let main=document.getElementById("main");
-
-main.innerHTML=`
-
-<section class="block">
-
-<h2>${esc(workout.name)}</h2>
-
-<h3>WARM-UP — 6–8 MIN</h3>
-
-${workout.warmup.map(x=>
-"<p>• "+esc(x)+"</p>"
-).join("")}
-
-</section>
-
-${w===8
-?'<p class="note">DELOAD: Use 70–80% of previous working weight. Keep 3–4 reps in reserve.</p>'
-:'<p class="note">Leave 1–2 reps in reserve. Increase weight only when all target reps are completed with good form.</p>'
+if(week()>=3&&week()<=4){
+phase="Progressive overload — add reps or weight";
 }
 
-`;
+if(week()>=5&&week()<=7){
+phase="Strength & hypertrophy — controlled progression";
+}
 
-for(let b=0;b<3;b++){
+if(week()===8){
+phase="Deload — reduce load and volume";
+}
 
-let block=getBlock(w,d,b);
+if(state.light[prefix()]){
+phase="Lighter session — reduce weight 10–20%";
+}
 
-let letter=["A","B","C"][b];
+document.getElementById("phase").textContent=phase;
 
-let section=document.createElement("section");
+let html=`
+<div class="card">
+<h2>Warm-Up</h2>
+${plan.warm.map(x=>`<p>• ${x}</p>`).join("")}
+</div>`;
 
-section.className="block "+classes[b];
+plan.blocks.forEach((block,b)=>{
 
-section.innerHTML=`
+html+=`
+<div class="card block">
+<h2>${block.name}</h2>
+<span class="badge">${setCount(block)} rounds</span>
+<span class="badge">${restTime(block)}s rest after round</span>
+<p class="muted">Complete both exercises before resting.</p>`;
 
-<h2>${titles[b]}</h2>
+block.ex.forEach((exercise,e)=>{
 
-${block.ex.map((x,e)=>`
+const name=exerciseName(b,e);
 
-<div>
-
-<strong>
-${letter}${e+1}. ${esc(x[0])}
-</strong>
-
-<button class="edit"
-onclick="editExercise(${b},${e})">
+html+=`
+<div class="exercise">
+<div class="row">
+<h3 style="flex:1">${escapeHTML(name)}</h3>
+<button class="edit" onclick="editExercise(${b},${e})">
 Edit
 </button>
-
-<button class="edit"
-onclick="restoreExercise(${b},${e})">
-Reset
-</button>
-
-<br>
-
-<small>${esc(x[1])} reps</small>
-
 </div>
 
-`).join("")}
+<small>Target: ${exercise[1]} reps</small>
 
-<p>
-${block.rounds} rounds •
-${block.rest} sec rest after all exercises
-</p>
+<div class="set muted">
+<span>Set</span>
+<span>Weight</span>
+<span>Reps</span>
+<span>✓</span>
+</div>`;
 
-<button class="edit"
-onclick="editBlock(${b})">
-Edit Rounds / Rest
-</button>
+for(let s=0;s<setCount(block);s++){
 
-`;
+let id=exerciseKey(b,e)+"-"+s;
 
-for(let r=0;r<block.rounds;r++){
+let log=state.logs[id]||{};
 
-let round=document.createElement("div");
+let weight=log.weight??previousWeight(b,e,s);
 
-round.className="round";
+html+=`
+<div class="set ${log.done?"done":""}" id="row-${id}">
+<span>${s+1}</span>
+<input type="number" min="0" step="0.5"
+placeholder="lbs"
+value="${escapeHTML(weight)}"
+oninput="updateLog('${id}','weight',this.value)">
 
-round.innerHTML=`
-<strong>
-ROUND ${r+1} OF ${block.rounds}
-</strong>
-`;
+<input type="number" min="0"
+placeholder="reps"
+value="${escapeHTML(log.reps??"")}"
+oninput="updateLog('${id}','reps',this.value)">
 
-block.ex.forEach((item,e)=>{
-
-let name=item[0];
-let reps=item[1];
-
-let key=JSON.stringify(
-[w,d,b,r,e,name]
-);
-
-let log=data.logs[key]||{
-weight:"",
-reps:"",
-done:false
-};
-
-let exercise=document.createElement("div");
-
-exercise.className="exercise";
-
-exercise.innerHTML=`
-
-<strong>
-${letter}${e+1}. ${esc(name)}
-</strong>
-
-<br>
-
-<small>
-Target: ${esc(reps)} reps
-</small>
-
-<br>
-
-<small>
-${esc(recommendation(name,reps,w,d))}
-</small>
-
-<div class="row">
-
-<input type="number"
-min="0"
-step=".5"
-placeholder="lb"
-aria-label="Weight"
-value="${esc(log.weight)}">
-
-<input type="number"
-min="0"
-placeholder="Reps"
-aria-label="Reps"
-value="${esc(log.reps)}">
-
-<label>
 <input type="checkbox"
-${log.done?"checked":""}>
-Done
-</label>
+${log.done?"checked":""}
+onchange="checkSet(${b},${e},${s},this.checked)">
+</div>`;
+}
 
-</div>
+html+="</div>";
 
-`;
+});
 
-let [weightInput,repsInput,check]=
-exercise.querySelectorAll("input");
+html+="</div>";
 
-function record(){
+});
 
-data.logs[key]={
+html+=`
+<div class="card">
+<h2>8-Minute CrossFit Finisher</h2>
+<p>AMRAP — controlled quality rounds</p>
+${plan.finisher.map(x=>`<p>• ${x}</p>`).join("")}
+<button class="primary full"
+onclick="startTimer(480,'FINISHER')">
+Start 8-Minute Finisher
+</button>
+</div>`;
 
-name,
-week:w,
-day:d,
-block:b,
-round:r,
-rounds:block.rounds,
+document.getElementById("workout").innerHTML=html;
 
-weight:weightInput.value===""
-?"":Number(weightInput.value),
+updateProgress();
+renderHistory();
 
-reps:repsInput.value===""
-?"":Number(repsInput.value),
+}
 
-done:check.checked,
-
-date:new Date().toISOString()
-
-};
-
+function updateLog(id,field,value){
+state.logs[id]=state.logs[id]||{};
+state.logs[id][field]=value;
 save();
 }
 
-weightInput.oninput=record;
-repsInput.oninput=record;
+function checkSet(b,e,s,checked){
 
-check.onchange=()=>{
+let id=exerciseKey(b,e)+"-"+s;
 
-record();
+let row=document.getElementById("row-"+id);
+let inputs=row.querySelectorAll("input");
 
-let boxes=[
-...round.querySelectorAll(
-'input[type="checkbox"]'
-)
-];
+updateLog(id,"weight",inputs[0].value);
+updateLog(id,"reps",inputs[1].value);
+updateLog(id,"done",checked);
 
-let finished=boxes.every(x=>x.checked);
+row.classList.toggle("done",checked);
 
-round.classList.toggle(
-"complete",finished
-);
+let block=plans[day()].blocks[b];
 
-if(finished&&check.checked&&block.rest>0){
-
-startTimer(
-block.rest,
-"BLOCK "+letter+
-" • ROUND "+(r+1)+" REST"
-);
-
-}
-
-updateProgress();
-
-};
-
-round.appendChild(exercise);
-
+let roundComplete=block.ex.every((x,i)=>{
+return state.logs[exerciseKey(b,i)+"-"+s]?.done;
 });
 
-let boxes=[
-...round.querySelectorAll(
-'input[type="checkbox"]'
-)
-];
-
-if(boxes.every(x=>x.checked)){
-round.classList.add("complete");
+if(checked&&roundComplete){
+startTimer(restTime(block));
 }
-
-section.appendChild(round);
-
-}
-
-main.appendChild(section);
-
-}
-
-main.insertAdjacentHTML(
-"beforeend",
-`
-
-<section class="block finisher">
-
-<h2>BLOCK D — CROSSFIT FINISHER</h2>
-
-<h3>8-MINUTE AMRAP</h3>
-
-<p>${esc(getFinisher(w,d))}</p>
-
-<p>
-Repeat at a controlled pace for 8 minutes.
-</p>
-
-<small>
-Week 8: easy pace.
-Skip painful movements.
-</small>
-
-<br>
-
-<button onclick="startTimer(480,'CROSSFIT FINISHER')">
-START 8-MINUTE TIMER
-</button>
-
-<button class="edit"
-onclick="editFinisher()">
-Edit Finisher
-</button>
-
-</section>
-
-`
-);
 
 updateProgress();
 
 }
 
-function showHistory(){
+function updateProgress(){
 
-let logs=Object.values(data.logs)
-.filter(x=>x.done);
+let total=0;
+let done=0;
 
-let records=Object.create(null);
-
-logs.forEach(x=>{
-
-let key=x.name.toLowerCase();
-
-if(
-x.weight!==""&&
-(
-!records[key]||
-Number(x.weight)>Number(records[key].weight)
-)
-){
-records[key]=x;
+plans[day()].blocks.forEach((block,b)=>{
+block.ex.forEach((ex,e)=>{
+for(let s=0;s<setCount(block);s++){
+total++;
+if(state.logs[exerciseKey(b,e)+"-"+s]?.done){
+done++;
 }
-
+}
+});
 });
 
-document.getElementById("history")
-.innerHTML=`
+document.getElementById("progressText").textContent=
+done+" / "+total+" sets completed";
 
-<section class="block">
+document.getElementById("progressFill").style.width=
+(total?done/total*100:0)+"%";
 
-<h2>PERSONAL RECORDS</h2>
+}
 
-${Object.values(records).map(x=>
-"<p>"+esc(x.name)+": <strong>"+
-esc(x.weight)+" lb × "+
-esc(x.reps)+"</strong></p>"
-).join("")||"<p>No records yet.</p>"}
+function editExercise(b,e){
 
-</section>
+let original=plans[day()].blocks[b].ex[e][0];
+let options=alternatives[original]||[];
 
-<section class="block">
+let replacement=prompt(
+"Enter replacement exercise.\n\n"+
+(options.length?"Suggestions:\n"+options.join("\n"):""),
+exerciseName(b,e)
+);
 
-<h2>WORKOUT HISTORY</h2>
+if(replacement&&replacement.trim()){
+replaceExercise(b,e,replacement.trim());
+}
 
-${logs.sort((a,b)=>
-b.week-a.week||b.day-a.day
-).map(x=>`
+}
 
-<p>
-Week ${x.week} • ${esc(x.name)}
-<br>
-${esc(x.weight===""?"—":x.weight)}
-lb ×
-${esc(x.reps===""?"—":x.reps)}
-reps
-</p>
+function replaceExercise(b,e,name){
 
-`).join("")||"<p>No completed sets yet.</p>"}
+let key=exerciseKey(b,e);
 
-</section>
+if(/barbell back squat/i.test(name)){
+alert("Barbell back squats are excluded. Use belt squats instead.");
+return false;
+}
 
-`;
+if(name===exerciseName(b,e))return true;
+
+if(Object.keys(state.logs).some(k=>
+k.startsWith(key+"-")&&state.logs[k].done
+)){
+if(!confirm("Changing this exercise clears its current set entries. Continue?")){
+return false;
+}
+}
+
+Object.keys(state.logs).forEach(k=>{
+if(k.startsWith(key+"-"))delete state.logs[k];
+});
+
+state.edits[key]=name;
+save();
+render();
+return true;
+
+}
+
+let timerInterval;
+let timerEnd=0;
+
+function startTimer(seconds,label="REST TIMER"){
+
+clearInterval(timerInterval);
+
+timerEnd=Date.now()+seconds*1000;
+
+document.getElementById("timerLabel").textContent=label;
+
+tick();
+timerInterval=setInterval(tick,250);
+
+}
+
+function tick(){
+
+let remaining=Math.max(0,
+Math.ceil((timerEnd-Date.now())/1000));
+
+let minutes=Math.floor(remaining/60);
+let seconds=remaining%60;
+
+document.getElementById("clock").textContent=
+String(minutes).padStart(2,"0")+":"+
+String(seconds).padStart(2,"0");
+
+if(remaining===0){
+
+clearInterval(timerInterval);
+timerEnd=0;
+
+document.getElementById("timerLabel").textContent=
+"TIME COMPLETE";
+
+if(navigator.vibrate){
+navigator.vibrate([200,100,200]);
+}
+
+}
+
+}
+
+function stopTimer(){
+
+clearInterval(timerInterval);
+timerEnd=0;
+
+document.getElementById("clock").textContent="00:00";
+document.getElementById("timerLabel").textContent="REST TIMER";
+
+}
+
+function addTime(seconds){
+
+if(timerEnd>Date.now()){
+timerEnd+=seconds*1000;
+tick();
+}else{
+startTimer(seconds);
+}
+
+}
+
+function finishWorkout(){
+
+let entries=[];
+
+plans[day()].blocks.forEach((block,b)=>{
+block.ex.forEach((ex,e)=>{
+for(let s=0;s<setCount(block);s++){
+
+let log=state.logs[exerciseKey(b,e)+"-"+s];
+
+if(log?.done){
+entries.push({
+exercise:exerciseName(b,e),
+set:s+1,
+weight:log.weight,
+reps:log.reps
+});
+}
+
+}
+});
+});
+
+if(!entries.length){
+alert("Complete at least one set first.");
+return;
+}
+
+state.history.unshift({
+date:new Date().toLocaleDateString(),
+week:week(),
+day:plans[day()].name,
+sets:entries
+});
+
+save();
+renderHistory();
+
+alert("Workout saved!");
+
+}
+
+function renderHistory(){
+
+let html=state.history.map((h,i)=>`
+<div class="history">
+<strong>${escapeHTML(h.day)}</strong>
+<p>${escapeHTML(h.date)} • Week ${h.week}</p>
+<small>${h.sets.length} sets completed</small>
+<details>
+<summary>View workout</summary>
+${h.sets.map(s=>`
+<p>${escapeHTML(s.exercise)} —
+Set ${s.set}: ${escapeHTML(s.weight||"BW")} lbs ×
+${escapeHTML(s.reps||"—")}</p>
+`).join("")}
+</details>
+</div>
+`).join("");
+
+document.getElementById("history").innerHTML=
+html||"<p class='muted'>No completed workouts yet.</p>";
 
 }
 
 function exportData(){
 
 let blob=new Blob(
-[JSON.stringify(data,null,2)],
+[JSON.stringify(state,null,2)],
 {type:"application/json"}
 );
 
 let url=URL.createObjectURL(blob);
 
-let link=document.createElement("a");
+let a=document.createElement("a");
 
-link.href=url;
-link.download="strength-workout-backup.json";
-link.click();
+a.href=url;
+a.download="workout-backup.json";
+a.click();
 
-setTimeout(()=>{
-URL.revokeObjectURL(url);
-},1000);
+setTimeout(()=>URL.revokeObjectURL(url),1000);
 
 }
 
-document.getElementById("importFile")
-.onchange=async function(){
+function addMessage(text,type){
 
-try{
+let message=document.createElement("div");
 
-let file=this.files[0];
+message.className="message "+type;
+message.textContent=text;
 
-if(!file)return;
+let chat=document.getElementById("chat");
 
-let restored=JSON.parse(
-await file.text()
-);
-
-if(!restored.logs||
-typeof restored.logs!=="object"){
-throw new Error("Invalid backup");
-}
-
-if(!confirm(
-"Replace current data with this backup?"
-))return;
-
-data=restored;
-
-data.edits=data.edits||{};
-data.permanent=data.permanent||{};
-data.settings=data.settings||{};
-data.finishers=data.finishers||{};
-
-week.value=data.week||1;
-day.value=data.day??0;
-
-stopTimer();
-save();
-render();
-
-alert("Backup restored.");
-
-}catch(e){
-alert("Unable to restore this backup.");
-}
-
-this.value="";
-
-};
-
-week.onchange=()=>{
-stopTimer();
-render();
-};
-
-day.onchange=()=>{
-stopTimer();
-render();
-};
-
-render();
-
-</script>
-  <style>
-#coachButton{
-position:fixed;
-bottom:20px;
-right:15px;
-z-index:999;
-background:#39db91;
-color:#071710;
-padding:15px;
-border-radius:30px;
-box-shadow:0 4px 20px #0008;
-}
-
-#coachPanel{
-display:none;
-position:fixed;
-bottom:80px;
-right:12px;
-width:calc(100% - 24px);
-max-width:420px;
-background:#17232f;
-border:2px solid #39db91;
-border-radius:16px;
-padding:14px;
-z-index:1000;
-box-shadow:0 8px 30px #0009;
-}
-
-#coachMessages{
-height:260px;
-overflow-y:auto;
-background:#0c1117;
-padding:10px;
-border-radius:10px;
-margin:10px 0;
-}
-
-.coachMessage{
-padding:10px;
-margin:8px 0;
-border-radius:10px;
-background:#243444;
-white-space:pre-wrap;
-overflow-wrap:anywhere;
-}
-
-.userMessage{
-background:#174d38;
-margin-left:20px;
-}
-
-#coachInput{
-width:100%;
-min-height:65px;
-background:#243444;
-color:white;
-border:1px solid #526477;
-border-radius:10px;
-padding:10px;
-font:inherit;
-}
-
-#coachApply{
-display:none;
-width:100%;
-}
-
-#coachCancel{
-display:none;
-}
-
-.coachExample{
-background:#344657;
-color:white;
-font-size:12px;
-padding:7px;
-}
-</style>
-
-<button id="coachButton"
-onclick="toggleCoach()">
-💬 Workout Coach
-</button>
-
-<div id="coachPanel">
-
-<div style="display:flex;justify-content:space-between;align-items:center">
-
-<strong>PERSONAL WORKOUT COACH</strong>
-
-<button onclick="toggleCoach()">✕</button>
-
-</div>
-
-<small>
-Free • Private • No API key
-</small>
-
-<div id="coachMessages"></div>
-
-<textarea id="coachInput"
-placeholder="Tell me how you want to adjust your workout...">
-</textarea>
-
-<button onclick="sendCoach()">
-Send
-</button>
-
-<button onclick="coachUndo()">
-Undo
-</button>
-
-<button id="coachApply"
-onclick="applyCoach()">
-Apply Changes
-</button>
-
-<button id="coachCancel"
-onclick="cancelCoach()">
-Cancel Changes
-</button>
-
-<div>
-
-<button class="coachExample"
-onclick="coachExample('Show my workout')">
-Today's workout
-</button>
-
-<button class="coachExample"
-onclick="coachExample('I only have 30 minutes')">
-30-minute workout
-</button>
-
-<button class="coachExample"
-onclick="coachExample('Change my finisher')">
-New finisher
-</button>
-
-<button class="coachExample"
-onclick="coachExample('Help')">
-Commands
-</button>
-
-</div>
-
-</div>
-
-<script>
-
-let coachPending=null;
-let coachUndoStack=[];
-
-function toggleCoach(){
-
-let panel=document.getElementById("coachPanel");
-
-panel.style.display=
-panel.style.display==="block"
-?"none":"block";
-
-if(!document.getElementById("coachMessages").children.length){
-
-coachSay(
-"Welcome! I'm your workout coach.\n\n"+
-"I can adjust your exercises, rounds, reps, "+
-"rest periods and finishers, or review your "+
-"recorded weights.\n\n"+
-"Tell me what you want to change."
-);
+chat.appendChild(message);
+chat.scrollTop=chat.scrollHeight;
 
 }
 
-}
+function quickAsk(text){
 
-function coachSay(message,user=false){
-
-let box=document.createElement("div");
-
-box.className="coachMessage"+
-(user?" userMessage":"");
-
-box.textContent=message;
-
-let messages=document.getElementById("coachMessages");
-
-messages.appendChild(box);
-
-messages.scrollTop=messages.scrollHeight;
-
-}
-
-function coachExample(message){
-
-document.getElementById("coachInput").value=message;
-
+document.getElementById("coachInput").value=text;
 sendCoach();
-
-}
-
-function coachContext(){
-
-return {
-w:Number(week.value),
-d:Number(day.value)
-};
-
-}
-
-function coachNumber(value){
-
-const numbers={
-one:1,
-two:2,
-three:3,
-four:4,
-five:5,
-six:6,
-seven:7,
-eight:8,
-nine:9,
-ten:10
-};
-
-return numbers[value.toLowerCase()]??
-Number(value);
-
-}
-
-function coachFindExercise(name){
-
-let {w,d}=coachContext();
-
-let query=name.toLowerCase().trim();
-
-let matches=[];
-
-for(let b=0;b<3;b++){
-
-let block=getBlock(w,d,b);
-
-block.ex.forEach((item,e)=>{
-
-if(item[0].toLowerCase().includes(query)){
-
-matches.push({
-b,e,
-name:item[0],
-reps:item[1]
-});
-
-}
-
-});
-
-}
-
-let exact=matches.find(
-x=>x.name.toLowerCase()===query
-);
-
-return exact||
-(matches.length===1?matches[0]:null);
-
-}
-
-function coachPropose(description,action){
-
-coachPending=action;
-
-coachSay(
-description+
-"\n\nTap Apply Changes to confirm."
-);
-
-document.getElementById("coachApply")
-.style.display="block";
-
-document.getElementById("coachCancel")
-.style.display="inline-block";
-
-}
-
-function cancelCoach(){
-
-coachPending=null;
-
-document.getElementById("coachApply")
-.style.display="none";
-
-document.getElementById("coachCancel")
-.style.display="none";
-
-}
-
-function applyCoach(){
-
-if(!coachPending)return;
-
-coachUndoStack.push({
-edits:JSON.parse(JSON.stringify(data.edits)),
-permanent:JSON.parse(JSON.stringify(data.permanent)),
-settings:JSON.parse(JSON.stringify(data.settings)),
-finishers:JSON.parse(JSON.stringify(data.finishers))
-});
-
-coachPending();
-
-cancelCoach();
-
-save();
-
-render();
-
-coachSay(
-"Changes applied and saved. "+
-"Your workout has been updated."
-);
-
-}
-
-function coachUndo(){
-
-cancelCoach();
-
-let previous=coachUndoStack.pop();
-
-if(!previous){
-
-coachSay("There are no coach changes to undo.");
-
-return;
-
-}
-
-data.edits=previous.edits;
-data.permanent=previous.permanent;
-data.settings=previous.settings;
-data.finishers=previous.finishers;
-
-save();
-render();
-
-coachSay("Your last coach adjustment was undone.");
-
-}
-
-function coachHelp(){
-
-coachSay(
-
-"Try these commands:\n\n"+
-
-"• Replace front squat with belt squat\n\n"+
-
-"• Permanently replace front squat with belt squat\n\n"+
-
-"• Change Block A to 3 rounds\n\n"+
-
-"• Rest 2 minutes after Block B\n\n"+
-
-"• Change belt squat to 8 reps\n\n"+
-
-"• I only have 30 minutes\n\n"+
-
-"• Change my finisher\n\n"+
-
-"• Show my bench press progress\n\n"+
-
-"• Show my workout\n\n"+
-
-"• Undo last change"
-
-);
 
 }
 
@@ -1592,534 +953,172 @@ function sendCoach(){
 
 let input=document.getElementById("coachInput");
 
-let original=input.value.trim();
+let text=input.value.trim();
 
-if(!original)return;
+if(!text)return;
 
+addMessage(text,"user");
 input.value="";
 
-coachSay(original,true);
+let answer=coachResponse(text);
 
-cancelCoach();
-
-let text=original.toLowerCase();
-
-let {w,d}=coachContext();
-
-let match;
-
-// HELP
-
-if(text==="help"||text==="commands"){
-
-coachHelp();
-
-return;
+addMessage(answer,"bot");
 
 }
 
-// UNDO
+function coachResponse(text){
 
-if(text.includes("undo")){
+let q=text.toLowerCase();
 
-coachUndo();
+let replacement=text.match(
+/(?:replace|swap|change)\s+(.+?)\s+(?:with|for|to)\s+(.+)/i
+);
 
-return;
+if(replacement&&!q.includes("rest")){
 
+let oldName=replacement[1].toLowerCase();
+let newName=replacement[2].trim();
+
+let matches=[];
+
+plans[day()].blocks.forEach((block,b)=>{
+block.ex.forEach((ex,e)=>{
+if(exerciseName(b,e).toLowerCase().includes(oldName)){
+matches.push([b,e]);
 }
-
-// SHOW WORKOUT
-
-if(
-text==="show my workout"||
-text==="today's workout"||
-text==="todays workout"
-){
-
-let message=workouts[d].name+"\nWeek "+w+"\n";
-
-for(let b=0;b<3;b++){
-
-let block=getBlock(w,d,b);
-
-message+="\nBlock "+["A","B","C"][b]+
-" — "+block.rounds+" rounds\n";
-
-block.ex.forEach(x=>{
-
-message+=x[0]+" × "+x[1]+"\n";
-
+});
 });
 
-message+="Rest: "+block.rest+" sec\n";
+if(matches.length===1){
+
+let [b,e]=matches[0];
+
+if(replaceExercise(b,e,newName)){
+return "Updated today's workout: "+newName+
+". Your other exercises and superset structure remain unchanged.";
+}
+
+return "Exercise was not changed.";
 
 }
 
-message+="\n8-minute finisher:\n"+
-getFinisher(w,d);
-
-coachSay(message);
-
-return;
+return "Please enter the exact exercise name from today's workout.";
 
 }
 
-// REPLACE EXERCISE
+if(q.includes("rest")){
 
-match=original.match(
-/(?:permanently\s+)?(?:replace|swap|substitute)\s+(.+?)\s+(?:with|for)\s+(.+)/i
-);
+let match=q.match(/(\d+)\s*(seconds|second|sec|s|minutes|minute|min)?/);
 
 if(match){
 
-let exercise=coachFindExercise(match[1]);
+let seconds=Number(match[1]);
 
-let replacement=match[2].trim();
-
-if(/back\s*squat/i.test(replacement)){
-
-coachSay(
-"Barbell back squats are excluded "+
-"from your program. Try belt squats instead."
-);
-
-return;
-
-}
-
-if(!exercise){
-
-coachSay(
-"I couldn't identify that exercise uniquely "+
-"in today's workout. Use its full name."
-);
-
-return;
-
-}
-
-let permanent=text.includes("permanently");
-
-coachPropose(
-
-"Replace "+exercise.name+
-" with "+replacement+
-". Keep the target at "+exercise.reps+
-" reps.\n"+
-(permanent
-?"This will apply to future weeks."
-:"This applies to today's selected workout."),
-
-()=>{
-
-let value=[replacement,exercise.reps];
-
-data.edits[
-[w,d,exercise.b,exercise.e].join("-")
-]=value;
-
-if(permanent){
-
-data.permanent[
-[d,exercise.b,exercise.e].join("-")
-]=value;
-
-}
-
-}
-
-);
-
-return;
-
-}
-
-// CHANGE ROUNDS
-
-match=text.match(
-/block\s+([abc]).*?(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+rounds?/
-);
-
-if(match){
-
-let b="abc".indexOf(match[1]);
-
-let rounds=coachNumber(match[2]);
-
-if(rounds<1||rounds>10){
-
-coachSay("Choose between 1 and 10 rounds.");
-
-return;
-
-}
-
-let block=getBlock(w,d,b);
-
-coachPropose(
-
-"Change Block "+match[1].toUpperCase()+
-" from "+block.rounds+
-" to "+rounds+" rounds.",
-
-()=>{
-
-data.settings[
-[w,d,b].join("-")
-]={rounds,rest:block.rest};
-
-}
-
-);
-
-return;
-
-}
-
-// CHANGE REST
-
-if(text.includes("rest")){
-
-let blockMatch=text.match(/block\s+([abc])/);
-
-let timeMatch=text.match(
-/(\d+|one|two|three|four|five)\s*(minutes?|mins?|seconds?|secs?)/
-);
-
-if(blockMatch&&timeMatch){
-
-let b="abc".indexOf(blockMatch[1]);
-
-let seconds=coachNumber(timeMatch[1]);
-
-if(timeMatch[2].startsWith("min")){
-
+if(match[2]?.startsWith("min")){
 seconds*=60;
+}
+
+if(seconds<15||seconds>600){
+return "Choose a rest period between 15 and 600 seconds.";
+}
+
+state.rest[prefix()]=seconds;
+
+save();
+render();
+
+return "Rest periods updated to "+seconds+
+" seconds after each completed superset round.";
 
 }
 
-if(seconds<0||seconds>600){
-
-coachSay("Choose a rest time from 0 to 600 seconds.");
-
-return;
+return "Strength blocks: 120 seconds.\nHypertrophy: 90 seconds.\nAccessories: 60 seconds.\nTake additional rest if your technique or performance declines.";
 
 }
 
-let block=getBlock(w,d,b);
+if(q.includes("elbow")||q.includes("pain")||
+q.includes("injury")){
 
-coachPropose(
-
-"Set Block "+blockMatch[1].toUpperCase()+
-" rest to "+seconds+
-" seconds after every completed round.",
-
-()=>{
-
-data.settings[
-[w,d,b].join("-")
-]={rounds:block.rounds,rest:seconds};
+return "Avoid exercises that reproduce pain. Use neutral grips and reduce load. Hammer curls, neutral-grip rows and rope pushdowns may be better tolerated. Stop painful movements. Persistent or worsening pain should be evaluated by a qualified clinician.";
 
 }
 
-);
+if(q.includes("lighter")||q.includes("tired")||
+q.includes("recovery")||q.includes("sore")){
 
-return;
+state.light[prefix()]=true;
 
-}
+save();
+render();
 
-}
-
-// CHANGE REPS
-
-match=original.match(
-/(?:change|set)\s+(.+?)\s+to\s+(\d+)\s+reps?/i
-);
-
-if(match){
-
-let exercise=coachFindExercise(match[1]);
-
-let reps=Number(match[2]);
-
-if(!exercise){
-
-coachSay("Please use the full exercise name.");
-
-return;
+return "Today's lighter session is activated. I removed one set from each block, with a minimum of two sets. Reduce your working weights by 10–20%, leave 3–4 reps in reserve, and skip the finisher if recovery is poor.";
 
 }
 
-if(reps<1||reps>100){
+if(q.includes("normal")||q.includes("restore")){
 
-coachSay("Choose between 1 and 100 reps.");
+delete state.light[prefix()];
+delete state.rest[prefix()];
 
-return;
+save();
+render();
 
-}
-
-coachPropose(
-
-"Change "+exercise.name+
-" to "+reps+" reps per set.",
-
-()=>{
-
-data.edits[
-[w,d,exercise.b,exercise.e].join("-")
-]=[exercise.name,String(reps)];
+return "Normal set counts and rest periods restored.";
 
 }
 
-);
+if(q.includes("weight")||q.includes("progress")||
+q.includes("stronger")||q.includes("heavy")){
 
-return;
-
-}
-
-// SHORTEN WORKOUT
-
-match=text.match(
-/(?:only have|shorten.*?to|workout.*?to)\s+(\d+)\s*(minutes?|mins?)/
-);
-
-if(match){
-
-let minutes=Number(match[1]);
-
-if(minutes<20){
-
-coachSay(
-"For less than 20 minutes, prioritize "+
-"your warm-up and primary strength block. "+
-"Use the manual block settings to customize."
-);
-
-return;
+return "Use a weight that leaves about 2 reps in reserve. When you reach the top of the rep range on every set with good form, increase upper-body loads by 2.5–5 lbs and lower-body loads by 5–10 lbs where appropriate. If you miss the target, maintain or reduce the weight. Week 8 is a deload.";
 
 }
 
-let rounds=minutes<=30?[2,1,1]:
-minutes<=40?[3,2,1]:
-[4,3,2];
+if(q.includes("substitut")||q.includes("alternative")){
 
-coachPropose(
-
-"Suggested shorter workout for about "+
-minutes+" minutes:\n\n"+
-
-"Block A: "+rounds[0]+" rounds\n"+
-"Block B: "+rounds[1]+" rounds\n"+
-"Block C: "+rounds[2]+" rounds\n\n"+
-
-"Keep your warm-up, normal rest periods "+
-"and 8-minute finisher if time permits. "+
-"Actual duration may vary.",
-
-()=>{
-
-for(let b=0;b<3;b++){
-
-let block=getBlock(w,d,b);
-
-data.settings[
-[w,d,b].join("-")
-]={
-
-rounds:Math.min(rounds[b],block.rounds),
-rest:block.rest
-
-};
+return "Preferred substitutions:\n\nBelt squat → Goblet squat\nReverse lunge → Step-up\nPull-up → Neutral-grip pulldown\nLandmine press → Neutral-grip dumbbell press\nCable curl → Hammer curl\n\nType: Replace belt squat with goblet squat";
 
 }
 
-}
+if(q.includes("finisher")||q.includes("cardio")){
 
-);
-
-return;
+return "Complete the 8-minute finisher after lifting. Keep the pace challenging but controlled. Do not sacrifice technique. Skip or reduce the finisher if recovery is poor.";
 
 }
 
-// CHANGE FINISHER
+if(q.includes("today")||q.includes("workout")){
 
-if(
-text.includes("finisher")&&
-(
-text.includes("change")||
-text.includes("different")||
-text.includes("new")
-)
-){
-
-let options=extraFinishers.filter(
-x=>x!==getFinisher(w,d)
-);
-
-let next=options[
-Math.floor(Math.random()*options.length)
-];
-
-coachPropose(
-
-"New 8-minute finisher:\n\n"+next+
-"\n\nRepeat at a controlled pace.",
-
-()=>{
-
-data.finishers[
-[w,d].join("-")
-]=next;
+return "Today's selected workout is "+
+plans[day()].name+
+", Week "+week()+
+". Complete your warm-up, strength superset, hypertrophy blocks and optional 8-minute finisher.";
 
 }
 
-);
-
-return;
+return "I can adjust exercises, rest periods and workout volume, or provide programmed guidance on progression and recovery.\n\nTry:\nReplace belt squat with goblet squat\nChange rest to 90 seconds\nMake workout lighter\nRestore normal workout\nHow much weight should I use?";
 
 }
 
-// REVIEW WEIGHT HISTORY
+for(let i=1;i<=8;i++){
 
-match=text.match(
-/(?:show|review|check)\s+(?:my\s+)?(.+?)\s+(?:progress|weights?|history)/
-);
+let option=document.createElement("option");
 
-if(match){
+option.value=i;
+option.textContent="Week "+i;
 
-let name=match[1].trim();
-
-let logs=Object.values(data.logs).filter(
-x=>x.done&&
-x.weight!==""&&
-x.name.toLowerCase().includes(name)
-);
-
-if(!logs.length){
-
-coachSay(
-"No completed weight entries found for "+
-name+". Log your weights and reps first."
-);
-
-return;
+document.getElementById("week").appendChild(option);
 
 }
 
-logs.sort((a,b)=>
-b.week-a.week||
-b.day-a.day||
-b.round-a.round
-);
+let today=new Date().getDay();
 
-let best=logs.reduce(
-(a,b)=>Number(a.weight)>=Number(b.weight)?a:b
-);
+let dayMap={1:0,2:1,3:2,4:2,5:3,6:3,0:0};
 
-let message=
+document.getElementById("day").value=dayMap[today];
 
-"Highest recorded weight:\n"+
-best.name+": "+best.weight+
-" lb × "+best.reps+" reps\n\n"+
-"Recent completed sets:\n";
-
-logs.slice(0,10).forEach(x=>{
-
-message+="Week "+x.week+" — "+
-x.name+": "+x.weight+
-" lb × "+x.reps+"\n";
-
-});
-
-coachSay(message);
-
-return;
-
-}
-
-// WEIGHT PROGRESSION
-
-match=text.match(
-/(?:increase|adjust|recommend)\s+(?:my\s+)?(.+?)\s+weight/
-);
-
-if(match){
-
-let exercise=coachFindExercise(match[1]);
-
-if(!exercise){
-
-coachSay(
-"Please use the full exercise name "+
-"from today's workout."
-);
-
-return;
-
-}
-
-let suggestion=recommendation(
-exercise.name,
-exercise.reps,
-w,d
-);
-
-coachSay(
-
-suggestion
-?exercise.name+"\n"+suggestion+
-"\n\nRound to available weights. "+
-"Only increase if your form is good "+
-"and you have 1–2 reps in reserve."
-:"I need previous completed workouts "+
-"before recommending a weight increase."
-
-);
-
-return;
-
-}
-
-// PAIN OR INJURY
-
-if(
-text.includes("pain")||
-text.includes("hurts")||
-text.includes("injury")||
-text.includes("bothering")
-){
-
-coachSay(
-
-"Do not push through painful movements. "+
-"You can substitute or skip the affected exercise.\n\n"+
-
-"Tell me which exercise you want to replace. "+
-"If pain persists or is severe, get it evaluated."
-
-);
-
-return;
-
-}
-
-// UNKNOWN COMMAND
-
-coachSay(
-
-"I didn't recognize that command. "+
-"I'm a private, rule-based workout coach, "+
-"not a full conversational AI.\n\n"+
-"Try a specific instruction such as:\n"+
-"Replace front squat with belt squat\n"+
-"or\n"+
-"Change Block B to 4 rounds.\n\n"+
-"Type Help to see supported commands."
-
-);
-
-}
+render();
 
 </script>
+
 </body>
 </html>
