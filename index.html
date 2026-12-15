@@ -5,87 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Workout Tracker</title>
 <style>
-* { box-sizing: border-box; }
-body {
-  background: #101114;
-  color: white;
-  font-family: Arial, sans-serif;
-  margin: 0;
-  padding: 16px;
-  padding-bottom: 100px;
-}
-h1 { font-size: 28px; }
-h2 { font-size: 20px; }
-.green { color: #4ade80; }
-.card {
-  background: #202228;
-  border-radius: 14px;
-  padding: 16px;
-  margin: 12px 0;
-}
-select, button, input {
-  font-size: 16px;
-  border-radius: 8px;
-  padding: 10px;
-  border: 1px solid #444;
-}
-select {
-  width: 100%;
-  background: #202228;
-  color: white;
-}
-button {
-  background: #4ade80;
-  color: #101114;
-  font-weight: bold;
-  margin: 5px 0;
-  cursor: pointer;
-}
-input[type=number] {
-  width: 70px;
-  background: #111;
-  color: white;
-}
-input[type=checkbox] {
-  width: 26px;
-  height: 26px;
-  accent-color: #4ade80;
-}
-.set {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 10px 0;
-}
-.done { opacity: .5; }
-.timer {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  background: #181a20;
-  padding: 12px;
-  border: 2px solid #4ade80;
-  border-radius: 12px;
-  text-align: center;
-}
-#clock {
-  font-size: 46px;
-  font-weight: bold;
-  color: #4ade80;
-}
-small { color: #b0b0b0; }
-progress {
-  width: 100%;
-  height: 18px;
-  accent-color: #4ade80;
-}
+*{box-sizing:border-box}
+body{background:#101114;color:white;font-family:Arial,sans-serif;margin:0;padding:16px;padding-bottom:140px}
+h1{font-size:26px}
+h2{color:#64dc96;font-size:20px}
+select,input,button{font-size:16px}
+select{width:100%;padding:14px;background:#24262c;color:white;border:1px solid #555;border-radius:10px}
+.card{background:#202228;padding:15px;margin:10px 0;border-radius:12px}
+.name{font-weight:bold;font-size:18px;margin-bottom:8px}
+.detail{color:#bbb;font-size:14px}
+.set{display:flex;align-items:center;gap:10px;margin-top:10px}
+input[type=checkbox]{width:25px;height:25px;accent-color:#42d881}
+input[type=number]{width:75px;padding:8px;background:#34363e;color:white;border:1px solid #555;border-radius:6px}
+button{background:#42d881;color:#111;border:0;padding:12px;border-radius:8px;font-weight:bold;margin:4px}
+.timer{position:fixed;bottom:0;left:0;width:100%;background:#181a20;text-align:center;padding:12px;border-top:2px solid #42d881}
+.clock{font-size:38px;font-weight:bold;color:#64dc96}
+.done{opacity:.55}
 </style>
 </head>
 <body>
 
-<h1>WORKOUT <span class="green">TRACKER</span></h1>
-
+<h1>Workout Tracker</h1>
 <select id="day" onchange="render()">
 <option value="0">Monday - Back & Legs A</option>
 <option value="1">Tuesday - Chest, Shoulders & Arms A</option>
@@ -93,230 +33,311 @@ progress {
 <option value="3">Friday - Chest, Shoulders & Arms B</option>
 </select>
 
-<div class="timer">
-<div id="timerLabel">REST TIMER</div>
-<div id="clock">00:00</div>
-<button onclick="stopTimer()">Stop</button>
-<button onclick="addTime()">+15 Sec</button>
-</div>
-
-<p id="progressText">Workout Progress</p>
-<progress id="progress" value="0" max="100"></progress>
-
+<p id="progress"></p>
 <div id="workout"></div>
 
-<div class="card">
-<h2>8-Minute Finisher</h2>
-<p id="finisher"></p>
-<button onclick="startTimer(480,'FINISHER')">
-Start 8-Minute Finisher
-</button>
-</div>
+<button onclick="resetDay()">Reset Workout</button>
 
-<button onclick="resetWorkout()">Reset Today's Workout</button>
+<div class="timer">
+<div id="timerLabel">Rest Timer</div>
+<div class="clock" id="clock">00:00</div>
+<button onclick="startTimer(60)">1:00</button>
+<button onclick="startTimer(90)">1:30</button>
+<button onclick="startTimer(120)">2:00</button>
+<button onclick="stopTimer()">Stop</button>
+</div>
 
 <script>
 const plans = [
-[
-["Back Squat",4,"5-6",120],
-["Pull-Ups",4,"6-8",90],
-["Romanian Deadlift",3,"8-10",90],
-["Dumbbell Row",3,"10-12",75],
-["Reverse Lunge",3,"10/leg",75],
-["Standing Calf Raise",3,"15",45]
+{
+warm:[
+["Assault bike","2 min"],
+["Bodyweight squats","15 reps"],
+["Glute bridges","15 reps"],
+["Reverse lunges","8 each leg"],
+["Band rows","15 reps"]
 ],
-[
-["Barbell Bench Press",4,"5-6",120],
-["Landmine Press",3,"8-10",90],
-["Incline Dumbbell Press",3,"10-12",75],
-["Lateral Raise",3,"12-15",45],
-["Hammer Curl",3,"10-12",60],
-["Triceps Rope Pushdown",3,"12-15",60]
+strength:[
+["Barbell back squat",4,5],
+["Neutral-grip pull-ups",4,5]
 ],
-[
-["Deadlift",4,"4-6",150],
-["Neutral Grip Pulldown",4,"8-10",90],
-["Goblet Squat",3,"10-12",75],
-["Chest Supported Row",3,"10-12",75],
-["Reverse Lunge",3,"10/leg",75],
-["Hamstring Curl",3,"12-15",60]
+hyper:[
+["Romanian deadlift",3,10],
+["Chest-supported DB rows",3,12],
+["DB reverse lunges",3,"10/leg"]
 ],
-[
-["Dumbbell Bench Press",4,"8-10",90],
-["Landmine Press",3,"10-12",75],
-["Incline Dumbbell Fly",3,"12",60],
-["Lateral Raise",3,"15",45],
-["Hammer Curl",3,"12",60],
-["Triceps Rope Pushdown",3,"12-15",60]
+accessory:[
+["Neutral-grip lat pulldown",3,12],
+["Standing calf raises",3,20]
+],
+finish:[
+"10 calories bike",
+"12 goblet squats",
+"10 alternating DB snatches"
 ]
+},
+{
+warm:[
+["Bike","2 min"],
+["Band pull-aparts","15 reps"],
+["Scapular push-ups","10 reps"],
+["Band external rotations","12 each"],
+["Light DB bench press","15 reps"]
+],
+strength:[
+["Barbell bench press",4,5],
+["Landmine press",4,6]
+],
+hyper:[
+["Incline DB press",3,10],
+["DB lateral raises",3,15],
+["Neutral-grip DB curls",3,12],
+["Rope triceps pushdowns",3,12]
+],
+accessory:[
+["Cable chest fly",3,15],
+["Face pulls",3,15]
+],
+finish:[
+"10 calories bike",
+"10 push-ups",
+"12 light DB push presses"
+]
+},
+{
+warm:[
+["Bike","2 min"],
+["Bodyweight good mornings","15 reps"],
+["Glute bridges","15 reps"],
+["Walking lunges","10 each leg"],
+["Band pulldowns","15 reps"]
+],
+strength:[
+["Trap bar deadlift",4,5],
+["Neutral-grip DB row",4,6]
+],
+hyper:[
+["Front squat",3,10],
+["DB reverse lunges",3,"10/leg"],
+["Neutral-grip lat pulldown",3,12]
+],
+accessory:[
+["Hamstring curls",3,15],
+["Standing calf raises",3,20]
+],
+finish:[
+"10 calories bike",
+"12 kettlebell swings",
+"10 alternating reverse lunges"
+]
+},
+{
+warm:[
+["Bike","2 min"],
+["Band pull-aparts","15 reps"],
+["Scapular push-ups","10 reps"],
+["Band external rotations","12 each"],
+["Light incline DB press","15 reps"]
+],
+strength:[
+["Incline DB bench press",4,6],
+["Landmine press",4,6]
+],
+hyper:[
+["Flat DB bench press",3,10],
+["DB lateral raises",3,15],
+["Hammer curls",3,12],
+["Rope triceps extensions",3,12]
+],
+accessory:[
+["Rear delt fly",3,15],
+["Cable chest fly",3,15]
+],
+finish:[
+"10 calories bike",
+"10 push-ups",
+"12 medicine ball slams"
+]
+}
 ];
 
-const finishers = [
-"AMRAP: 10 bike calories, 12 kettlebell swings, 10 bodyweight squats.",
-"AMRAP: 10 bike calories, 10 push-ups, 12 hammer curls.",
-"AMRAP: 10 bike calories, 10 goblet squats, 10 kettlebell swings.",
-"AMRAP: 10 bike calories, 12 hammer curls, 10 push-ups."
-];
+const day=document.getElementById("day");
+const workout=document.getElementById("workout");
 
-let saved = JSON.parse(
-localStorage.getItem("workoutData") || "{}"
+let saved={};
+try{
+saved=JSON.parse(localStorage.getItem("workoutV3")||"{}");
+}catch(e){}
+
+function save(){
+localStorage.setItem("workoutV3",JSON.stringify(saved));
+}
+
+function key(id){
+return day.value+"_"+id;
+}
+
+function check(id,rest,el){
+saved[key(id)]=el.checked;
+save();
+updateProgress();
+if(el.checked && rest>0){
+startTimer(rest,"Rest Timer");
+}
+}
+
+function record(id,value){
+saved[key(id)]=value;
+save();
+}
+
+function checked(id){
+return saved[key(id)]?"checked":"";
+}
+
+function value(id){
+return saved[key(id)]||"";
+}
+
+function render(){
+const p=plans[Number(day.value)];
+let html="<h2>Warm-up | 5-8 minutes</h2>";
+
+p.warm.forEach((e,i)=>{
+let id="warm"+i;
+html+=`
+<div class="card">
+<label class="set">
+<input type="checkbox"
+${checked(id)}
+onchange="check('${id}',0,this)">
+<span>${e[0]} - ${e[1]}</span>
+</label>
+</div>`;
+});
+
+function section(title,list,rest,prefix){
+html+=`<h2>${title}</h2>`;
+list.forEach((e,i)=>{
+html+=`
+<div class="card">
+<div class="name">${e[0]}</div>
+<div class="detail">
+${e[1]} sets x ${e[2]} reps |
+Rest ${rest} sec
+</div>`;
+for(let s=0;s<e[1];s++){
+let id=prefix+i+"s"+s;
+html+=`
+<div class="set">
+<input type="checkbox"
+${checked(id)}
+onchange="check('${id}',${rest},this)">
+<span>Set ${s+1}</span>
+<input type="number" min="0"
+placeholder="lbs"
+value="${value(id+'w')}"
+oninput="record('${id}w',this.value)">
+<input type="number" min="0"
+placeholder="reps"
+value="${value(id+'r')}"
+oninput="record('${id}r',this.value)">
+</div>`;
+}
+html+="</div>";
+});
+}
+
+section("Strength",p.strength,120,"str");
+section("Hypertrophy",p.hyper,90,"hyp");
+section("Accessory",p.accessory,60,"acc");
+
+html+=`
+<h2>8-Minute CrossFit Finisher</h2>
+<div class="card">
+<div class="name">AMRAP - As many rounds as possible</div>
+${p.finish.map(e=>"<p>"+e+"</p>").join("")}
+<button onclick="startTimer(480,'Finisher')">
+Start 8-Minute Timer
+</button>
+<p>Completed rounds:</p>`;
+
+for(let i=1;i<=12;i++){
+html+=`
+<label class="set">
+<input type="checkbox"
+${checked('round'+i)}
+onchange="check('round${i}',0,this)">
+Round ${i}
+</label>`;
+}
+
+html+="</div>";
+workout.innerHTML=html;
+updateProgress();
+}
+
+function updateProgress(){
+let boxes=workout.querySelectorAll(
+'input[type="checkbox"]'
 );
-
-let timer;
-let endTime = 0;
-
-function dateKey() {
-  return new Date().toLocaleDateString("en-CA");
+let total=0;
+let completed=0;
+boxes.forEach(b=>{
+if(!b.parentElement.textContent.includes("Round")){
+total++;
+if(b.checked)completed++;
+}
+});
+document.getElementById("progress").textContent=
+completed+" / "+total+" completed";
 }
 
-function key(e,s) {
-  return dateKey()+"-"+day.value+"-"+e+"-"+s;
+let interval;
+let endTime=0;
+
+function startTimer(seconds,label="Rest Timer"){
+clearInterval(interval);
+endTime=Date.now()+seconds*1000;
+document.getElementById("timerLabel").textContent=label;
+tick();
+interval=setInterval(tick,200);
 }
 
-function save() {
-  localStorage.setItem(
-    "workoutData",JSON.stringify(saved)
-  );
+function tick(){
+let remaining=Math.max(0,
+Math.ceil((endTime-Date.now())/1000));
+let m=Math.floor(remaining/60);
+let s=remaining%60;
+document.getElementById("clock").textContent=
+String(m).padStart(2,"0")+":"+
+String(s).padStart(2,"0");
+if(remaining===0){
+clearInterval(interval);
+document.getElementById("timerLabel").textContent=
+"TIME COMPLETE";
+if(navigator.vibrate)navigator.vibrate([300,100,300]);
+}
 }
 
-function render() {
-  workout.innerHTML = "";
-  const plan = plans[Number(day.value)];
-
-  plan.forEach((ex,e) => {
-    let card = document.createElement("div");
-    card.className = "card";
-
-    card.innerHTML =
-    `<h2>${ex[0]}</h2>
-    <small>${ex[1]} sets × ${ex[2]} reps
-    | Rest: ${ex[3]} sec</small>`;
-
-    for(let s=0;s<ex[1];s++) {
-      const k = key(e,s);
-      const data = saved[k] || {};
-      const row = document.createElement("div");
-
-      row.className = "set" +
-        (data.done ? " done" : "");
-
-      row.innerHTML = `
-      <span>Set ${s+1}</span>
-      <input type="number" min="0" step="0.5"
-      placeholder="lbs" aria-label="Weight"
-      value="${data.weight || ''}"
-      onchange="update('${k}','weight',this.value)">
-      <input type="number" min="0"
-      placeholder="reps" aria-label="Reps"
-      value="${data.reps || ''}"
-      onchange="update('${k}','reps',this.value)">
-      <input type="checkbox"
-      aria-label="Complete set"
-      ${data.done ? 'checked' : ''}
-      onchange="complete('${k}',this,${ex[3]})">`;
-
-      card.appendChild(row);
-    }
-    workout.appendChild(card);
-  });
-
-  finisher.textContent = finishers[day.value];
-  updateProgress();
+function stopTimer(){
+clearInterval(interval);
+document.getElementById("clock").textContent="00:00";
+document.getElementById("timerLabel").textContent="Rest Timer";
 }
 
-function update(k,field,value) {
-  saved[k] = saved[k] || {};
-  saved[k][field] = value;
-  save();
+function resetDay(){
+if(!confirm("Reset this workout?"))return;
+Object.keys(saved).forEach(k=>{
+if(k.startsWith(day.value+"_"))delete saved[k];
+});
+save();
+stopTimer();
+render();
 }
 
-function complete(k,box,rest) {
-  update(k,"done",box.checked);
-  box.parentElement.classList.toggle(
-    "done",box.checked
-  );
-
-  if(box.checked) {
-    startTimer(rest,"REST TIMER");
-  }
-  updateProgress();
-}
-
-function updateProgress() {
-  const boxes = document.querySelectorAll(
-    '#workout input[type="checkbox"]'
-  );
-  const completed = [...boxes].filter(
-    b => b.checked
-  ).length;
-
-  progress.value = completed / boxes.length * 100;
-  progressText.textContent =
-    completed+" / "+boxes.length+" sets completed";
-}
-
-function startTimer(seconds,label) {
-  clearInterval(timer);
-  endTime = Date.now()+seconds*1000;
-  timerLabel.textContent = label;
-  tick();
-  timer = setInterval(tick,200);
-}
-
-function tick() {
-  const remaining = Math.max(
-    0,Math.ceil((endTime-Date.now())/1000)
-  );
-
-  const m = Math.floor(remaining/60);
-  const s = remaining%60;
-
-  clock.textContent =
-    String(m).padStart(2,"0")+":"+
-    String(s).padStart(2,"0");
-
-  if(remaining===0) {
-    clearInterval(timer);
-    endTime = 0;
-    timerLabel.textContent = "TIME COMPLETE";
-    clock.textContent = "GO!";
-    if(navigator.vibrate) navigator.vibrate(500);
-  }
-}
-
-function stopTimer() {
-  clearInterval(timer);
-  endTime = 0;
-  clock.textContent = "00:00";
-  timerLabel.textContent = "REST TIMER";
-}
-
-function addTime() {
-  if(endTime>Date.now()) {
-    endTime += 15000;
-    tick();
-  } else {
-    startTimer(15,"REST TIMER");
-  }
-}
-
-function resetWorkout() {
-  if(!confirm("Reset this workout?")) return;
-
-  const prefix = dateKey()+"-"+day.value+"-";
-
-  Object.keys(saved).forEach(k => {
-    if(k.startsWith(prefix)) delete saved[k];
-  });
-
-  save();
-  stopTimer();
-  render();
-}
-
-const weekday = new Date().getDay();
-day.value = ({1:0,2:1,4:2,5:3})[weekday] ?? 0;
-
+const weekday=new Date().getDay();
+day.value=({1:0,2:1,4:2,5:3})[weekday]??0;
 render();
 </script>
 </body>
