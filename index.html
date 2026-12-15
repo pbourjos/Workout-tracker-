@@ -1211,5 +1211,915 @@ render();
 render();
 
 </script>
+  <style>
+#coachButton{
+position:fixed;
+bottom:20px;
+right:15px;
+z-index:999;
+background:#39db91;
+color:#071710;
+padding:15px;
+border-radius:30px;
+box-shadow:0 4px 20px #0008;
+}
+
+#coachPanel{
+display:none;
+position:fixed;
+bottom:80px;
+right:12px;
+width:calc(100% - 24px);
+max-width:420px;
+background:#17232f;
+border:2px solid #39db91;
+border-radius:16px;
+padding:14px;
+z-index:1000;
+box-shadow:0 8px 30px #0009;
+}
+
+#coachMessages{
+height:260px;
+overflow-y:auto;
+background:#0c1117;
+padding:10px;
+border-radius:10px;
+margin:10px 0;
+}
+
+.coachMessage{
+padding:10px;
+margin:8px 0;
+border-radius:10px;
+background:#243444;
+white-space:pre-wrap;
+overflow-wrap:anywhere;
+}
+
+.userMessage{
+background:#174d38;
+margin-left:20px;
+}
+
+#coachInput{
+width:100%;
+min-height:65px;
+background:#243444;
+color:white;
+border:1px solid #526477;
+border-radius:10px;
+padding:10px;
+font:inherit;
+}
+
+#coachApply{
+display:none;
+width:100%;
+}
+
+#coachCancel{
+display:none;
+}
+
+.coachExample{
+background:#344657;
+color:white;
+font-size:12px;
+padding:7px;
+}
+</style>
+
+<button id="coachButton"
+onclick="toggleCoach()">
+💬 Workout Coach
+</button>
+
+<div id="coachPanel">
+
+<div style="display:flex;justify-content:space-between;align-items:center">
+
+<strong>PERSONAL WORKOUT COACH</strong>
+
+<button onclick="toggleCoach()">✕</button>
+
+</div>
+
+<small>
+Free • Private • No API key
+</small>
+
+<div id="coachMessages"></div>
+
+<textarea id="coachInput"
+placeholder="Tell me how you want to adjust your workout...">
+</textarea>
+
+<button onclick="sendCoach()">
+Send
+</button>
+
+<button onclick="coachUndo()">
+Undo
+</button>
+
+<button id="coachApply"
+onclick="applyCoach()">
+Apply Changes
+</button>
+
+<button id="coachCancel"
+onclick="cancelCoach()">
+Cancel Changes
+</button>
+
+<div>
+
+<button class="coachExample"
+onclick="coachExample('Show my workout')">
+Today's workout
+</button>
+
+<button class="coachExample"
+onclick="coachExample('I only have 30 minutes')">
+30-minute workout
+</button>
+
+<button class="coachExample"
+onclick="coachExample('Change my finisher')">
+New finisher
+</button>
+
+<button class="coachExample"
+onclick="coachExample('Help')">
+Commands
+</button>
+
+</div>
+
+</div>
+
+<script>
+
+let coachPending=null;
+let coachUndoStack=[];
+
+function toggleCoach(){
+
+let panel=document.getElementById("coachPanel");
+
+panel.style.display=
+panel.style.display==="block"
+?"none":"block";
+
+if(!document.getElementById("coachMessages").children.length){
+
+coachSay(
+"Welcome! I'm your workout coach.\n\n"+
+"I can adjust your exercises, rounds, reps, "+
+"rest periods and finishers, or review your "+
+"recorded weights.\n\n"+
+"Tell me what you want to change."
+);
+
+}
+
+}
+
+function coachSay(message,user=false){
+
+let box=document.createElement("div");
+
+box.className="coachMessage"+
+(user?" userMessage":"");
+
+box.textContent=message;
+
+let messages=document.getElementById("coachMessages");
+
+messages.appendChild(box);
+
+messages.scrollTop=messages.scrollHeight;
+
+}
+
+function coachExample(message){
+
+document.getElementById("coachInput").value=message;
+
+sendCoach();
+
+}
+
+function coachContext(){
+
+return {
+w:Number(week.value),
+d:Number(day.value)
+};
+
+}
+
+function coachNumber(value){
+
+const numbers={
+one:1,
+two:2,
+three:3,
+four:4,
+five:5,
+six:6,
+seven:7,
+eight:8,
+nine:9,
+ten:10
+};
+
+return numbers[value.toLowerCase()]??
+Number(value);
+
+}
+
+function coachFindExercise(name){
+
+let {w,d}=coachContext();
+
+let query=name.toLowerCase().trim();
+
+let matches=[];
+
+for(let b=0;b<3;b++){
+
+let block=getBlock(w,d,b);
+
+block.ex.forEach((item,e)=>{
+
+if(item[0].toLowerCase().includes(query)){
+
+matches.push({
+b,e,
+name:item[0],
+reps:item[1]
+});
+
+}
+
+});
+
+}
+
+let exact=matches.find(
+x=>x.name.toLowerCase()===query
+);
+
+return exact||
+(matches.length===1?matches[0]:null);
+
+}
+
+function coachPropose(description,action){
+
+coachPending=action;
+
+coachSay(
+description+
+"\n\nTap Apply Changes to confirm."
+);
+
+document.getElementById("coachApply")
+.style.display="block";
+
+document.getElementById("coachCancel")
+.style.display="inline-block";
+
+}
+
+function cancelCoach(){
+
+coachPending=null;
+
+document.getElementById("coachApply")
+.style.display="none";
+
+document.getElementById("coachCancel")
+.style.display="none";
+
+}
+
+function applyCoach(){
+
+if(!coachPending)return;
+
+coachUndoStack.push({
+edits:JSON.parse(JSON.stringify(data.edits)),
+permanent:JSON.parse(JSON.stringify(data.permanent)),
+settings:JSON.parse(JSON.stringify(data.settings)),
+finishers:JSON.parse(JSON.stringify(data.finishers))
+});
+
+coachPending();
+
+cancelCoach();
+
+save();
+
+render();
+
+coachSay(
+"Changes applied and saved. "+
+"Your workout has been updated."
+);
+
+}
+
+function coachUndo(){
+
+cancelCoach();
+
+let previous=coachUndoStack.pop();
+
+if(!previous){
+
+coachSay("There are no coach changes to undo.");
+
+return;
+
+}
+
+data.edits=previous.edits;
+data.permanent=previous.permanent;
+data.settings=previous.settings;
+data.finishers=previous.finishers;
+
+save();
+render();
+
+coachSay("Your last coach adjustment was undone.");
+
+}
+
+function coachHelp(){
+
+coachSay(
+
+"Try these commands:\n\n"+
+
+"• Replace front squat with belt squat\n\n"+
+
+"• Permanently replace front squat with belt squat\n\n"+
+
+"• Change Block A to 3 rounds\n\n"+
+
+"• Rest 2 minutes after Block B\n\n"+
+
+"• Change belt squat to 8 reps\n\n"+
+
+"• I only have 30 minutes\n\n"+
+
+"• Change my finisher\n\n"+
+
+"• Show my bench press progress\n\n"+
+
+"• Show my workout\n\n"+
+
+"• Undo last change"
+
+);
+
+}
+
+function sendCoach(){
+
+let input=document.getElementById("coachInput");
+
+let original=input.value.trim();
+
+if(!original)return;
+
+input.value="";
+
+coachSay(original,true);
+
+cancelCoach();
+
+let text=original.toLowerCase();
+
+let {w,d}=coachContext();
+
+let match;
+
+// HELP
+
+if(text==="help"||text==="commands"){
+
+coachHelp();
+
+return;
+
+}
+
+// UNDO
+
+if(text.includes("undo")){
+
+coachUndo();
+
+return;
+
+}
+
+// SHOW WORKOUT
+
+if(
+text==="show my workout"||
+text==="today's workout"||
+text==="todays workout"
+){
+
+let message=workouts[d].name+"\nWeek "+w+"\n";
+
+for(let b=0;b<3;b++){
+
+let block=getBlock(w,d,b);
+
+message+="\nBlock "+["A","B","C"][b]+
+" — "+block.rounds+" rounds\n";
+
+block.ex.forEach(x=>{
+
+message+=x[0]+" × "+x[1]+"\n";
+
+});
+
+message+="Rest: "+block.rest+" sec\n";
+
+}
+
+message+="\n8-minute finisher:\n"+
+getFinisher(w,d);
+
+coachSay(message);
+
+return;
+
+}
+
+// REPLACE EXERCISE
+
+match=original.match(
+/(?:permanently\s+)?(?:replace|swap|substitute)\s+(.+?)\s+(?:with|for)\s+(.+)/i
+);
+
+if(match){
+
+let exercise=coachFindExercise(match[1]);
+
+let replacement=match[2].trim();
+
+if(/back\s*squat/i.test(replacement)){
+
+coachSay(
+"Barbell back squats are excluded "+
+"from your program. Try belt squats instead."
+);
+
+return;
+
+}
+
+if(!exercise){
+
+coachSay(
+"I couldn't identify that exercise uniquely "+
+"in today's workout. Use its full name."
+);
+
+return;
+
+}
+
+let permanent=text.includes("permanently");
+
+coachPropose(
+
+"Replace "+exercise.name+
+" with "+replacement+
+". Keep the target at "+exercise.reps+
+" reps.\n"+
+(permanent
+?"This will apply to future weeks."
+:"This applies to today's selected workout."),
+
+()=>{
+
+let value=[replacement,exercise.reps];
+
+data.edits[
+[w,d,exercise.b,exercise.e].join("-")
+]=value;
+
+if(permanent){
+
+data.permanent[
+[d,exercise.b,exercise.e].join("-")
+]=value;
+
+}
+
+}
+
+);
+
+return;
+
+}
+
+// CHANGE ROUNDS
+
+match=text.match(
+/block\s+([abc]).*?(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+rounds?/
+);
+
+if(match){
+
+let b="abc".indexOf(match[1]);
+
+let rounds=coachNumber(match[2]);
+
+if(rounds<1||rounds>10){
+
+coachSay("Choose between 1 and 10 rounds.");
+
+return;
+
+}
+
+let block=getBlock(w,d,b);
+
+coachPropose(
+
+"Change Block "+match[1].toUpperCase()+
+" from "+block.rounds+
+" to "+rounds+" rounds.",
+
+()=>{
+
+data.settings[
+[w,d,b].join("-")
+]={rounds,rest:block.rest};
+
+}
+
+);
+
+return;
+
+}
+
+// CHANGE REST
+
+if(text.includes("rest")){
+
+let blockMatch=text.match(/block\s+([abc])/);
+
+let timeMatch=text.match(
+/(\d+|one|two|three|four|five)\s*(minutes?|mins?|seconds?|secs?)/
+);
+
+if(blockMatch&&timeMatch){
+
+let b="abc".indexOf(blockMatch[1]);
+
+let seconds=coachNumber(timeMatch[1]);
+
+if(timeMatch[2].startsWith("min")){
+
+seconds*=60;
+
+}
+
+if(seconds<0||seconds>600){
+
+coachSay("Choose a rest time from 0 to 600 seconds.");
+
+return;
+
+}
+
+let block=getBlock(w,d,b);
+
+coachPropose(
+
+"Set Block "+blockMatch[1].toUpperCase()+
+" rest to "+seconds+
+" seconds after every completed round.",
+
+()=>{
+
+data.settings[
+[w,d,b].join("-")
+]={rounds:block.rounds,rest:seconds};
+
+}
+
+);
+
+return;
+
+}
+
+}
+
+// CHANGE REPS
+
+match=original.match(
+/(?:change|set)\s+(.+?)\s+to\s+(\d+)\s+reps?/i
+);
+
+if(match){
+
+let exercise=coachFindExercise(match[1]);
+
+let reps=Number(match[2]);
+
+if(!exercise){
+
+coachSay("Please use the full exercise name.");
+
+return;
+
+}
+
+if(reps<1||reps>100){
+
+coachSay("Choose between 1 and 100 reps.");
+
+return;
+
+}
+
+coachPropose(
+
+"Change "+exercise.name+
+" to "+reps+" reps per set.",
+
+()=>{
+
+data.edits[
+[w,d,exercise.b,exercise.e].join("-")
+]=[exercise.name,String(reps)];
+
+}
+
+);
+
+return;
+
+}
+
+// SHORTEN WORKOUT
+
+match=text.match(
+/(?:only have|shorten.*?to|workout.*?to)\s+(\d+)\s*(minutes?|mins?)/
+);
+
+if(match){
+
+let minutes=Number(match[1]);
+
+if(minutes<20){
+
+coachSay(
+"For less than 20 minutes, prioritize "+
+"your warm-up and primary strength block. "+
+"Use the manual block settings to customize."
+);
+
+return;
+
+}
+
+let rounds=minutes<=30?[2,1,1]:
+minutes<=40?[3,2,1]:
+[4,3,2];
+
+coachPropose(
+
+"Suggested shorter workout for about "+
+minutes+" minutes:\n\n"+
+
+"Block A: "+rounds[0]+" rounds\n"+
+"Block B: "+rounds[1]+" rounds\n"+
+"Block C: "+rounds[2]+" rounds\n\n"+
+
+"Keep your warm-up, normal rest periods "+
+"and 8-minute finisher if time permits. "+
+"Actual duration may vary.",
+
+()=>{
+
+for(let b=0;b<3;b++){
+
+let block=getBlock(w,d,b);
+
+data.settings[
+[w,d,b].join("-")
+]={
+
+rounds:Math.min(rounds[b],block.rounds),
+rest:block.rest
+
+};
+
+}
+
+}
+
+);
+
+return;
+
+}
+
+// CHANGE FINISHER
+
+if(
+text.includes("finisher")&&
+(
+text.includes("change")||
+text.includes("different")||
+text.includes("new")
+)
+){
+
+let options=extraFinishers.filter(
+x=>x!==getFinisher(w,d)
+);
+
+let next=options[
+Math.floor(Math.random()*options.length)
+];
+
+coachPropose(
+
+"New 8-minute finisher:\n\n"+next+
+"\n\nRepeat at a controlled pace.",
+
+()=>{
+
+data.finishers[
+[w,d].join("-")
+]=next;
+
+}
+
+);
+
+return;
+
+}
+
+// REVIEW WEIGHT HISTORY
+
+match=text.match(
+/(?:show|review|check)\s+(?:my\s+)?(.+?)\s+(?:progress|weights?|history)/
+);
+
+if(match){
+
+let name=match[1].trim();
+
+let logs=Object.values(data.logs).filter(
+x=>x.done&&
+x.weight!==""&&
+x.name.toLowerCase().includes(name)
+);
+
+if(!logs.length){
+
+coachSay(
+"No completed weight entries found for "+
+name+". Log your weights and reps first."
+);
+
+return;
+
+}
+
+logs.sort((a,b)=>
+b.week-a.week||
+b.day-a.day||
+b.round-a.round
+);
+
+let best=logs.reduce(
+(a,b)=>Number(a.weight)>=Number(b.weight)?a:b
+);
+
+let message=
+
+"Highest recorded weight:\n"+
+best.name+": "+best.weight+
+" lb × "+best.reps+" reps\n\n"+
+"Recent completed sets:\n";
+
+logs.slice(0,10).forEach(x=>{
+
+message+="Week "+x.week+" — "+
+x.name+": "+x.weight+
+" lb × "+x.reps+"\n";
+
+});
+
+coachSay(message);
+
+return;
+
+}
+
+// WEIGHT PROGRESSION
+
+match=text.match(
+/(?:increase|adjust|recommend)\s+(?:my\s+)?(.+?)\s+weight/
+);
+
+if(match){
+
+let exercise=coachFindExercise(match[1]);
+
+if(!exercise){
+
+coachSay(
+"Please use the full exercise name "+
+"from today's workout."
+);
+
+return;
+
+}
+
+let suggestion=recommendation(
+exercise.name,
+exercise.reps,
+w,d
+);
+
+coachSay(
+
+suggestion
+?exercise.name+"\n"+suggestion+
+"\n\nRound to available weights. "+
+"Only increase if your form is good "+
+"and you have 1–2 reps in reserve."
+:"I need previous completed workouts "+
+"before recommending a weight increase."
+
+);
+
+return;
+
+}
+
+// PAIN OR INJURY
+
+if(
+text.includes("pain")||
+text.includes("hurts")||
+text.includes("injury")||
+text.includes("bothering")
+){
+
+coachSay(
+
+"Do not push through painful movements. "+
+"You can substitute or skip the affected exercise.\n\n"+
+
+"Tell me which exercise you want to replace. "+
+"If pain persists or is severe, get it evaluated."
+
+);
+
+return;
+
+}
+
+// UNKNOWN COMMAND
+
+coachSay(
+
+"I didn't recognize that command. "+
+"I'm a private, rule-based workout coach, "+
+"not a full conversational AI.\n\n"+
+"Try a specific instruction such as:\n"+
+"Replace front squat with belt squat\n"+
+"or\n"+
+"Change Block B to 4 rounds.\n\n"+
+"Type Help to see supported commands."
+
+);
+
+}
+
+</script>
 </body>
 </html>
